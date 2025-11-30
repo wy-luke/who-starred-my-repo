@@ -38,6 +38,7 @@ export function parseLinkHeader(header: string | undefined): ParsedLinkHeader {
 }
 
 type FetchRepoStargazersResponseRaw = {
+  /** 2011-01-26T19:06:43Z */
   starred_at: string;
   user: {
     login: string;
