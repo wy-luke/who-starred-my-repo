@@ -1,3 +1,1 @@
-# StarBoard
-
-> Check who has starred your repo
+# Who Starred My Repo
