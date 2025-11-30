@@ -1,22 +1,54 @@
-import { Button, Input } from "@heroui/react";
-import { useQuery } from "@tanstack/react-query";
+import { Button, Input, Separator } from "@heroui/react";
+import { type DefaultError, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useState } from "react";
-import { fetchRepoStargazers } from "@/api";
+import { useEffect, useRef, useState } from "react";
+import { type FetchRepoStargazersResponse, fetchRepoStargazers } from "@/api";
+import StargazerCard from "@/components/stargazer-card";
 import type { Stargazer } from "@/types";
-import StargazerCard from "../components/stargazer-card";
 
 export const Route = createFileRoute("/")({ component: App });
 
 function App() {
   const [repo, setRepo] = useState("");
 
-  const { data: stargazers = [], refetch } = useQuery<Stargazer[]>({
-    queryKey: ["stargazers"],
-    queryFn: () => fetchRepoStargazers(repo),
-    enabled: Boolean(repo),
-    initialData: [],
+  const {
+    data: stargazers,
+    refetch,
+    fetchNextPage,
+    hasNextPage,
+    isFetching,
+    isFetchingNextPage,
+  } = useInfiniteQuery<FetchRepoStargazersResponse, DefaultError, Stargazer[], [string, string], number>({
+    queryKey: ["stargazers", repo],
+    queryFn: ({ pageParam }) => {
+      return fetchRepoStargazers(repo, pageParam);
+    },
+    enabled: false,
+    initialData: { pages: [], pageParams: [] },
+    select: (d): Stargazer[] => d.pages.flatMap((p) => p.data),
+    initialPageParam: 1,
+    getNextPageParam: (lastPage) => lastPage.nextPage,
   });
+
+  const loadMoreRef = useRef<HTMLDivElement | null>(null);
+
+  useEffect(() => {
+    const el = loadMoreRef.current;
+    if (!el) return;
+
+    const observer = new IntersectionObserver(
+      (entries) => {
+        const first = entries[0];
+        if (first.isIntersecting && hasNextPage && !isFetchingNextPage && repo.trim()) {
+          fetchNextPage();
+        }
+      },
+      { root: null, rootMargin: "0px", threshold: 0 },
+    );
+
+    observer.observe(el);
+    return () => observer.disconnect();
+  }, [hasNextPage, isFetchingNextPage, repo, fetchNextPage]);
 
   return (
     <div
@@ -29,12 +61,7 @@ function App() {
         <p className="mt-3 mb-6 text-slate-600">Find the big guy!</p>
 
         <div className="flex gap-3 items-center justify-center">
-          <Input
-            value={repo}
-            onChange={(e) => setRepo(e.target.value)}
-            className="max-w-md"
-            placeholder="facebook/react"
-          />
+          <Input value={repo} onChange={(e) => setRepo(e.target.value)} className="w-80" placeholder="facebook/react" />
           <Button onClick={() => repo.trim() && refetch()} isDisabled={!repo.trim()}>
             Analyze
           </Button>
@@ -43,15 +70,22 @@ function App() {
 
       {stargazers.length > 0 && (
         <section className="max-w-6xl mx-auto px-4 pb-16">
-          <div className="flex items-center justify-between mb-4">
-            <div className="text-slate-700 font-medium">Results ( Total {stargazers.length.toLocaleString()} )</div>
-          </div>
+          <Separator className="mb-6" />
 
           <div className="grid gap-4 grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 justify-items-center">
-            {stargazers.map((g) => (
-              <StargazerCard key={g.login} g={g} />
+            {stargazers.map((s) => (
+              <StargazerCard key={s.login} s={s} />
             ))}
           </div>
+
+          {hasNextPage && (
+            <div className="mt-6 flex flex-col items-center">
+              <div ref={loadMoreRef} className="h-1 w-full" />
+              <Button onClick={() => fetchNextPage()} isDisabled={isFetching}>
+                {isFetchingNextPage ? "Loading more..." : "Load More"}
+              </Button>
+            </div>
+          )}
         </section>
       )}
     </div>
