@@ -2,7 +2,7 @@ import { Button, Input, Separator } from "@heroui/react";
 import { type DefaultError, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { type FetchRepoStargazersResponse, fetchRepoStargazers } from "@/api";
+import { type FetchRepoStargazersResponse, fetchRepoStargazers } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
 import type { Stargazer } from "@/types";
 
@@ -18,16 +18,16 @@ function App() {
     hasNextPage,
     isFetching,
     isFetchingNextPage,
-  } = useInfiniteQuery<FetchRepoStargazersResponse, DefaultError, Stargazer[], [string, string], number>({
+  } = useInfiniteQuery<FetchRepoStargazersResponse, DefaultError, Stargazer[], [string, string], string | null>({
     queryKey: ["stargazers", repo],
     queryFn: ({ pageParam }) => {
-      return fetchRepoStargazers(repo, pageParam);
+      return fetchRepoStargazers(repo, undefined, pageParam);
     },
     enabled: false,
     initialData: { pages: [], pageParams: [] },
     select: (d): Stargazer[] => d.pages.flatMap((p) => p.data),
-    initialPageParam: 1,
-    getNextPageParam: (lastPage) => lastPage.nextPage,
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => lastPage.nextPageParam,
   });
 
   const loadMoreRef = useRef<HTMLDivElement | null>(null);
@@ -58,7 +58,7 @@ function App() {
     >
       <section className={`max-w-5xl mx-auto text-center ${stargazers.length === 0 ? "-mt-40" : "pt-10 pb-10"}`}>
         <h1 className="text-4xl md:text-5xl font-extrabold tracking-tight text-slate-900">Who Starred My Repo</h1>
-        <p className="mt-3 mb-6 text-slate-600">Find the big guy!</p>
+        <p className="mt-3 mb-6 text-slate-600">Find the hidden guru!</p>
 
         <div className="flex gap-3 items-center justify-center">
           <Input value={repo} onChange={(e) => setRepo(e.target.value)} className="w-80" placeholder="facebook/react" />
