@@ -9,7 +9,7 @@ import type { Stargazer } from "@/types";
 export const Route = createFileRoute("/")({ component: App });
 
 function App() {
-  const [repo, setRepo] = useState("");
+  const [repo, setRepo] = useState("wy-luke/who-starred-my-repo");
 
   const {
     data: stargazers,

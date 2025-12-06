@@ -17,8 +17,8 @@ export const stargazersMock: Stargazer[] = [
       name: fullName,
       avatarUrl: faker.image.avatarGitHub(),
       starredAt: faker.date.past({ years: 15 }).toISOString(),
-      followers: faker.number.int({ min: 0, max: 100_000 }),
-      totalStars: faker.number.int({ min: 0, max: 100_000 }),
+      followersCount: faker.number.int({ min: 0, max: 100_000 }),
+      starsCount: faker.number.int({ min: 0, max: 100_000 }),
     } satisfies Stargazer;
   }),
 ];

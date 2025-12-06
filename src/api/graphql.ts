@@ -20,9 +20,25 @@ const STARGAZERS_QUERY = `#graphql
             followers{
               totalCount
             }
+            repositories(
+              privacy: PUBLIC
+              isFork: false
+              ownerAffiliations: [OWNER, COLLABORATOR]
+              first: 10
+              orderBy: { field: STARGAZERS, direction: DESC }
+            ) {
+              totalCount
+              nodes {
+                stargazerCount
+                owner { login }
+              }
+            }
           }
         }
       }
+    }
+    rateLimit {
+      cost
     }
   }
 `;
@@ -39,6 +55,13 @@ type RepoStargazersData = {
           avatarUrl: string;
           followers: {
             totalCount: number;
+          };
+          repositories: {
+            totalCount: number;
+            nodes: Array<{
+              stargazerCount: number;
+              owner: { login: string };
+            }>;
           };
         };
       }>;
@@ -76,11 +99,22 @@ export async function fetchRepoStargazers(
   const all: Stargazer[] = [];
   for (const edge of data.repository.stargazers.edges) {
     const u = edge.node;
+    const ownerStars = (u.repositories?.nodes ?? [])
+      .filter((r) => r.owner?.login === u.login)
+      .reduce((sum, r) => sum + (r.stargazerCount ?? 0), 0);
+    const collabStars = (u.repositories?.nodes ?? [])
+      .filter((r) => r.owner?.login !== u.login)
+      .reduce((sum, r) => sum + (r.stargazerCount ?? 0), 0);
     all.push({
       login: u.login,
       name: u.name ?? u.login,
       avatarUrl: u.avatarUrl,
       starredAt: edge.starredAt,
+      followersCount: u.followers.totalCount,
+      starsCount: ownerStars + collabStars,
+      ownerStarsCount: ownerStars,
+      collabStarsCount: collabStars,
+      publicReposCount: u.repositories?.totalCount ?? 0,
     });
   }
   return {
