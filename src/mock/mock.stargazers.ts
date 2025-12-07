@@ -19,6 +19,9 @@ export const stargazersMock: Stargazer[] = [
       starredAt: faker.date.past({ years: 15 }).toISOString(),
       followersCount: faker.number.int({ min: 0, max: 100_000 }),
       starsCount: faker.number.int({ min: 0, max: 100_000 }),
+      ownerStarsCount: faker.number.int({ min: 0, max: 100_000 }),
+      collabStarsCount: faker.number.int({ min: 0, max: 100_000 }),
+      publicReposCount: faker.number.int({ min: 0, max: 100_000 }),
     } satisfies Stargazer;
   }),
 ];

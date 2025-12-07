@@ -3,6 +3,13 @@ import { z } from "zod";
 import { env } from "@/env";
 import type { Stargazer } from "@/types";
 
+const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
+
+type GraphQLResponse<T> = {
+  data?: T | null;
+  errors?: Array<{ message?: string }>;
+};
+
 const STARGAZERS_QUERY = `#graphql
   query RepoStargazers($owner: String!, $name: String!, $first: Int!, $after: String) {
     repository(owner: $owner, name: $name) {
@@ -36,9 +43,6 @@ const STARGAZERS_QUERY = `#graphql
           }
         }
       }
-    }
-    rateLimit {
-      cost
     }
   }
 `;
@@ -87,25 +91,57 @@ export async function fetchRepoStargazers(
   const normalized = repoSchema.parse(repo);
   const [owner, name] = normalized.split("/");
 
-  const res = await axios.post<{ data: RepoStargazersData | null }>(
-    "https://api.github.com/graphql",
-    { query: STARGAZERS_QUERY, variables: { owner, name, first: limit, after: offset } },
-    { headers: { Authorization: `Bearer ${env.VITE_GITHUB_TOKEN}` } },
-  );
+  const headers: Record<string, string> = {};
+  if (env.VITE_GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${env.VITE_GITHUB_TOKEN}`;
+  } else {
+    console.warn("VITE_GITHUB_TOKEN is not set, requests may be rate-limited");
+  }
 
-  const data = res.data.data;
+  let payload: GraphQLResponse<RepoStargazersData>;
+  try {
+    const res = await axios.post<GraphQLResponse<RepoStargazersData>>(
+      GITHUB_GRAPHQL_URL,
+      {
+        operationName: "RepoStargazers",
+        query: STARGAZERS_QUERY,
+        variables: { owner, name, first: limit, after: offset },
+      },
+      { headers, timeout: 15000 },
+    );
+    payload = res.data;
+  } catch (err: unknown) {
+    const msg = err instanceof Error ? err.message : String(err);
+    throw new Error(`Network error calling GitHub GraphQL: ${msg}`);
+  }
+
+  if (payload.errors && payload.errors.length > 0) {
+    const combined =
+      payload.errors
+        .map((e) => e.message)
+        .filter(Boolean)
+        .join("; ") || "Unknown GraphQL error";
+    throw new Error(`GitHub GraphQL responded with errors: ${combined}`);
+  }
+
+  const data = payload.data;
   if (!data || !data.repository) return { data: [], nextPageParam: null };
 
-  const all: Stargazer[] = [];
-  for (const edge of data.repository.stargazers.edges) {
+  const edges = data.repository.stargazers.edges;
+
+  const transformed: Stargazer[] = edges.map((edge) => {
     const u = edge.node;
-    const ownerStars = (u.repositories?.nodes ?? [])
-      .filter((r) => r.owner?.login === u.login)
-      .reduce((sum, r) => sum + (r.stargazerCount ?? 0), 0);
-    const collabStars = (u.repositories?.nodes ?? [])
-      .filter((r) => r.owner?.login !== u.login)
-      .reduce((sum, r) => sum + (r.stargazerCount ?? 0), 0);
-    all.push({
+    const repos = u.repositories?.nodes ?? [];
+
+    let ownerStars = 0;
+    let collabStars = 0;
+    for (const r of repos) {
+      const count = r.stargazerCount ?? 0;
+      if (r.owner?.login === u.login) ownerStars += count;
+      else collabStars += count;
+    }
+
+    return {
       login: u.login,
       name: u.name ?? u.login,
       avatarUrl: u.avatarUrl,
@@ -115,12 +151,10 @@ export async function fetchRepoStargazers(
       ownerStarsCount: ownerStars,
       collabStarsCount: collabStars,
       publicReposCount: u.repositories?.totalCount ?? 0,
-    });
-  }
-  return {
-    data: all,
-    nextPageParam: data.repository.stargazers.pageInfo.hasNextPage
-      ? data.repository.stargazers.pageInfo.endCursor
-      : null,
-  };
+    } satisfies Stargazer;
+  });
+
+  const pageInfo = data.repository.stargazers.pageInfo;
+  const next = pageInfo.hasNextPage ? pageInfo.endCursor : null;
+  return { data: transformed, nextPageParam: next };
 }

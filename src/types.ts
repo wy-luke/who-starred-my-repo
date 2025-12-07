@@ -4,8 +4,8 @@ export type Stargazer = {
   avatarUrl: string;
   starredAt: string;
   followersCount: number;
-  starsCount?: number;
-  ownerStarsCount?: number;
-  collabStarsCount?: number;
-  publicReposCount?: number;
+  starsCount: number;
+  ownerStarsCount: number;
+  collabStarsCount: number;
+  publicReposCount: number;
 };
