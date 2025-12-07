@@ -9,11 +9,13 @@
     "ignoreUnknown": false,
     "includes": [
       "**/src/**/*",
+      "**/tests/**/*",
       "**/.vscode/**/*",
-      "**/index.html",
-      "**/vite.config.js",
-      "!**/src/routeTree.gen.ts",
-      "!**/src/styles.css"
+      ".graphqlrc.js",
+      "package.json",
+      "tsconfig.json",
+      "vite.config.ts",
+      "!**/src/routeTree.gen.ts"
     ]
   },
   "formatter": {
@@ -21,7 +23,8 @@
     "indentStyle": "space",
     "indentWidth": 2,
     "lineEnding": "lf",
-    "lineWidth": 120
+    "lineWidth": 120,
+    "formatWithErrors": true
   },
   "assist": { "actions": { "source": { "organizeImports": "on" } } },
   "linter": {
