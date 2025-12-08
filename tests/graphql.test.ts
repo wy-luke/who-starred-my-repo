@@ -1,10 +1,8 @@
 import axios from "axios";
 import { beforeEach, describe, expect, it, vi } from "vitest";
-import { fetchRepoStargazers } from "../src/api/graphql";
+import { fetchRepoStargazers } from "@/api/graphql";
 
 vi.mock("axios", () => ({ default: { post: vi.fn() } }));
-
-type RepoStargazersData = Parameters<typeof fetchRepoStargazers>[0];
 
 describe("fetchRepoStargazers (GraphQL)", () => {
   beforeEach(() => {

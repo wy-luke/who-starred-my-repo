@@ -7,10 +7,12 @@ import { nitro } from "nitro/vite";
 import { defineConfig } from "vite";
 import viteTsConfigPaths from "vite-tsconfig-paths";
 
+const isTest = !!process.env.VITEST;
+
 const config = defineConfig({
   plugins: [
     devtools(),
-    nitro(),
+    ...(isTest ? [] : [nitro()]),
     // this is the plugin that enables path aliases
     viteTsConfigPaths({
       projects: ["./tsconfig.json"],
