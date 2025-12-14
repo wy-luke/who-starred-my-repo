@@ -1,42 +1,52 @@
-import { Avatar, Card, Separator } from "@heroui/react";
 import dayjs from "dayjs";
-import { Star, Users } from "lucide-react";
+import { BookMarked, CalendarDays, Star, Users } from "lucide-react";
+import type { ReactNode } from "react";
+import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
+import { Card } from "@/components/ui/card";
 import type { Stargazer } from "@/types";
+import { fmtNum } from "@/utils/num";
+
+function Metric({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
+  return (
+    <div className="flex flex-col items-start justify-center">
+      <div className="flex items-center justify-center gap-1">
+        <span className="[&>svg]:size-3">{icon}</span>
+        <div className="text-base font-semibold tabular-nums text-foreground">{value}</div>
+      </div>
+      <div className="text-xs text-muted-foreground">{label}</div>
+    </div>
+  );
+}
 
 export default function StargazerCard({ s }: { s: Stargazer }) {
   return (
-    <Card className="w-56 flex flex-col items-center justify-center">
-      <Avatar className="size-12">
-        <Avatar.Image src={s.avatarUrl} />
-        <Avatar.Fallback className="text-xs">{s.login}</Avatar.Fallback>
-      </Avatar>
+    <Card className="w-[250px] gap-0 py-0">
+      <div className="px-4 pt-3 pb-2">
+        <div className="flex items-center gap-4">
+          <Avatar className="size-10">
+            <AvatarImage src={s.avatarUrl} alt={`${s.name} avatar`} />
+            <AvatarFallback>{s.name[0]}</AvatarFallback>
+          </Avatar>
 
-      <div className="text-xl font-medium text-slate-900">@{s.login}</div>
-      <div className="text-xl font-medium text-slate-900">@{s.login}</div>
-
-  <div className="text-sm text-slate-700 flex flex-col justify-center items-center gap-1">
-        {s.followersCount ? (
-          <div className="flex items-center justify-center gap-1 ">
-            <Users className="size-4" />
-            <span>{s.followersCount} Followers</span>
+          <div className="min-w-0">
+            <div className="truncate text-xl font-semibold tracking-tight text-foreground">{s.name}</div>
+            <div className="truncate text-sm text-muted-foreground">@{s.login}</div>
           </div>
-        ) : (
-          ""
-        )}
+        </div>
 
-        {s.starsCount ? (
-          <div className="flex items-center justify-center gap-1">
-            <Star className="size-4" />
-            <span>{s.starsCount} Stars</span>
-          </div>
-        ) : (
-          ""
-        )}
+        <div className="mt-2 grid grid-cols-3 gap-2">
+          <Metric icon={<Users />} value={fmtNum(s.followersCount)} label="Followers" />
+          <Metric icon={<Star />} value={fmtNum(s.starsCount)} label="Stars" />
+          <Metric icon={<BookMarked />} value={fmtNum(s.publicReposCount)} label="Repos" />
+        </div>
       </div>
 
-      <Separator />
-
-      <div className="text-xs text-slate-500">Starred at {dayjs(s.starredAt).format("YYYY-MM-DD")}</div>
+      <div className="border-t bg-muted/40 px-6 py-2">
+        <div className="flex items-center gap-2 text-sm text-muted-foreground">
+          <CalendarDays className="h-4 w-4" />
+          <span>Starred on {dayjs(s.starredAt).format("MMM D, YYYY")}</span>
+        </div>
+      </div>
     </Card>
   );
 }

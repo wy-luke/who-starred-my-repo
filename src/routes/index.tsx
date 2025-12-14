@@ -1,9 +1,11 @@
-import { Button, Input, Separator } from "@heroui/react";
 import { type DefaultError, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
 import { type FetchRepoStargazersResponse, fetchRepoStargazers } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
+import { Button } from "@/components/ui/button";
+import { Input } from "@/components/ui/input";
+import { Separator } from "@/components/ui/separator";
 import type { Stargazer } from "@/types";
 
 export const Route = createFileRoute("/")({ component: App });
@@ -24,7 +26,10 @@ function App() {
       return fetchRepoStargazers(repo, undefined, pageParam);
     },
     enabled: false,
-    initialData: { pages: [], pageParams: [] },
+    initialData: {
+      pages: [{ data: [], nextPageParam: null }],
+      pageParams: [],
+    },
     select: (d): Stargazer[] => d.pages.flatMap((p) => p.data),
     initialPageParam: null,
     getNextPageParam: (lastPage) => lastPage.nextPageParam,
@@ -62,7 +67,7 @@ function App() {
 
         <div className="flex gap-3 items-center justify-center">
           <Input value={repo} onChange={(e) => setRepo(e.target.value)} className="w-80" placeholder="facebook/react" />
-          <Button onClick={() => repo.trim() && refetch()} isDisabled={!repo.trim()}>
+          <Button onClick={() => repo.trim() && refetch()} disabled={!repo.trim()}>
             Analyze
           </Button>
         </div>
@@ -72,16 +77,16 @@ function App() {
         <section className="max-w-6xl mx-auto px-4 pb-16">
           <Separator className="mb-6" />
 
-          <div className="grid gap-4 grid-cols-1 sm:grid-cols-3 lg:grid-cols-5 justify-items-center">
-            {stargazers.map((s) => (
-              <StargazerCard key={s.login} s={s} />
+          <div className="grid grid-cols-1 sm:grid-cols-2 md:grid-cols-3 lg:grid-cols-4 gap-4 justify-items-center items-center">
+            {stargazers.map((s, index) => (
+              <StargazerCard key={`${s.login}-${index}`} s={s} />
             ))}
           </div>
 
           {hasNextPage && (
             <div className="mt-6 flex flex-col items-center">
               <div ref={loadMoreRef} className="h-1 w-full" />
-              <Button onClick={() => fetchNextPage()} isDisabled={isFetching}>
+              <Button onClick={() => fetchNextPage()} disabled={isFetching}>
                 {isFetchingNextPage ? "Loading more..." : "Load More"}
               </Button>
             </div>
