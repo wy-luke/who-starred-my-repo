@@ -10,7 +10,7 @@ type GraphQLResponse<T> = {
   errors?: Array<{ message?: string }>;
 };
 
-const STARGAZERS_QUERY = `#graphql
+const STARGAZERS_QUERY = /* GraphQL */ `
   query RepoStargazers($owner: String!, $name: String!, $first: Int!, $after: String) {
     repository(owner: $owner, name: $name) {
       stargazers(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
