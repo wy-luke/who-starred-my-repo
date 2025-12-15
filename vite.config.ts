@@ -10,6 +10,10 @@ import viteTsConfigPaths from "vite-tsconfig-paths";
 const isTest = !!process.env.VITEST;
 
 const config = defineConfig({
+  server: {
+    port: 3001,
+    open: true,
+  },
   plugins: [
     ...(isTest ? [] : [nitro()]),
     devtools(),
