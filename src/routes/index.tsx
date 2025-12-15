@@ -1,7 +1,7 @@
 import { type DefaultError, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useRef, useState } from "react";
-import { type FetchRepoStargazersResponse, fetchRepoStargazers } from "@/api/graphql";
+import { type FetchRepoStargazersResponse, fetchAllRepoStargazers, fetchRepoStargazers } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -22,8 +22,8 @@ function App() {
     isFetchingNextPage,
   } = useInfiniteQuery<FetchRepoStargazersResponse, DefaultError, Stargazer[], [string, string], string | null>({
     queryKey: ["stargazers", repo],
-    queryFn: ({ pageParam }) => {
-      return fetchRepoStargazers(repo, undefined, pageParam);
+    queryFn: () => {
+      return fetchAllRepoStargazers(repo);
     },
     enabled: false,
     initialData: {

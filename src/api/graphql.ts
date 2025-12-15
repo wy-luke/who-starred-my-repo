@@ -164,3 +164,15 @@ export async function fetchRepoStargazers(
   const next = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   return { data: transformed, nextPageParam: next };
 }
+
+export async function fetchAllRepoStargazers(repo: string): Promise<FetchRepoStargazersResponse> {
+  let offset: string | null = null;
+  const all: Stargazer[] = [];
+  while (true) {
+    const res = await fetchRepoStargazers(repo, 100, offset);
+    all.push(...res.data);
+    offset = res.nextPageParam;
+    if (!offset) break;
+  }
+  return { data: all, nextPageParam: null };
+}
