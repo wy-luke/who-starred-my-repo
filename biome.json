@@ -15,6 +15,7 @@
       "package.json",
       "tsconfig.json",
       "vite.config.ts",
+      "!**/src/styles.css",
       "!**/src/routeTree.gen.ts"
     ]
   },
