@@ -6,6 +6,11 @@ import type { Stargazer } from "@/types";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
 
+export const repoSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "Please input a valid repo name (e.g. facebook/react)");
+
 type GraphQLResponse<T> = {
   data?: T | null;
   errors?: Array<{ message?: string }>;
@@ -84,11 +89,6 @@ export async function fetchRepoStargazers(
   limit = 100,
   offset: string | null,
 ): Promise<FetchRepoStargazersResponse> {
-  const repoSchema = z
-    .string()
-    .trim()
-    .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "Please input a valid repo name (e.g. facebook/react)");
-
   const normalized = repoSchema.parse(repo);
   const [owner, name] = normalized.split("/");
 

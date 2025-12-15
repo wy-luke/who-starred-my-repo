@@ -1,8 +1,8 @@
 import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { type FetchRepoStargazersResponse, fetchAllRepoStargazers } from "@/api/graphql";
+import { type FetchRepoStargazersResponse, fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -27,8 +27,7 @@ export const Route = createFileRoute("/")({
     const repo = parsed.data.repo;
     if (!repo) return {};
 
-    const isValidRepo = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
-    if (!isValidRepo) return {};
+    if (!repoSchema.safeParse(repo).success) return {};
 
     return { repo };
   },
@@ -56,6 +55,8 @@ function App() {
     select: (d: FetchRepoStargazersResponse): Stargazer[] => d.data,
   });
 
+  const parsedRepo = useMemo(() => repoSchema.safeParse(input), [input]);
+
   return (
     <div
       className={`min-h-screen bg-linear-to-b from-slate-50 to-slate-100 ${
@@ -75,11 +76,10 @@ function App() {
           />
           <Button
             onClick={() => {
-              const value = input.trim();
-              if (!value) return;
-              navigate({ search: (prev) => ({ ...prev, repo: value }) });
+              if (!parsedRepo.success) return;
+              navigate({ search: (prev) => ({ ...prev, repo: parsedRepo.data }) });
             }}
-            disabled={!input.trim() || isFetching}
+            disabled={!parsedRepo.success || isFetching}
           >
             Analyze
           </Button>
