@@ -1,59 +1,60 @@
-import { type DefaultError, useInfiniteQuery } from "@tanstack/react-query";
+import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { useEffect, useRef, useState } from "react";
-import { type FetchRepoStargazersResponse, fetchAllRepoStargazers, fetchRepoStargazers } from "@/api/graphql";
+import { useEffect, useState } from "react";
+import { z } from "zod";
+import { type FetchRepoStargazersResponse, fetchAllRepoStargazers } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type { Stargazer } from "@/types";
 
-export const Route = createFileRoute("/")({ component: App });
+const stargazersQueryOptions = (repo: string) => ({
+  queryKey: ["stargazers", repo] as const,
+  queryFn: () => fetchAllRepoStargazers(repo),
+});
+
+export const Route = createFileRoute("/")({
+  validateSearch: (search) => {
+    const parsed = z
+      .object({
+        repo: z.string().trim().optional(),
+      })
+      .safeParse(search);
+
+    if (!parsed.success) return {};
+
+    const repo = parsed.data.repo;
+    if (!repo) return {};
+
+    const isValidRepo = /^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/.test(repo);
+    if (!isValidRepo) return {};
+
+    return { repo };
+  },
+  loaderDeps: ({ search }) => ({ repo: search.repo ?? "" }),
+  loader: async ({ context, deps }) => {
+    const repo = deps.repo;
+    if (!repo) return;
+    await context.queryClient.ensureQueryData<FetchRepoStargazersResponse>(stargazersQueryOptions(repo));
+  },
+  component: App,
+});
 
 function App() {
-  const [repo, setRepo] = useState("wy-luke/who-starred-my-repo");
+  const { repo = "" } = Route.useSearch();
+  const navigate = Route.useNavigate();
 
-  const {
-    data: stargazers,
-    refetch,
-    fetchNextPage,
-    hasNextPage,
-    isFetching,
-    isFetchingNextPage,
-  } = useInfiniteQuery<FetchRepoStargazersResponse, DefaultError, Stargazer[], [string, string], string | null>({
-    queryKey: ["stargazers", repo],
-    queryFn: () => {
-      return fetchAllRepoStargazers(repo);
-    },
-    enabled: false,
-    initialData: {
-      pages: [{ data: [], nextPageParam: null }],
-      pageParams: [],
-    },
-    select: (d): Stargazer[] => d.pages.flatMap((p) => p.data),
-    initialPageParam: null,
-    getNextPageParam: (lastPage) => lastPage.nextPageParam,
-  });
-
-  const loadMoreRef = useRef<HTMLDivElement | null>(null);
-
+  const [input, setInput] = useState(repo);
   useEffect(() => {
-    const el = loadMoreRef.current;
-    if (!el) return;
+    setInput(repo);
+  }, [repo]);
 
-    const observer = new IntersectionObserver(
-      (entries) => {
-        const first = entries[0];
-        if (first.isIntersecting && hasNextPage && !isFetchingNextPage && repo.trim()) {
-          fetchNextPage();
-        }
-      },
-      { root: null, rootMargin: "0px", threshold: 0 },
-    );
-
-    observer.observe(el);
-    return () => observer.disconnect();
-  }, [hasNextPage, isFetchingNextPage, repo, fetchNextPage]);
+  const { data: stargazers = [], isFetching } = useQuery({
+    ...stargazersQueryOptions(repo),
+    enabled: !!repo,
+    select: (d: FetchRepoStargazersResponse): Stargazer[] => d.data,
+  });
 
   return (
     <div
@@ -66,8 +67,20 @@ function App() {
         <p className="mt-3 mb-6 text-slate-600">Find the hidden guru!</p>
 
         <div className="flex gap-3 items-center justify-center">
-          <Input value={repo} onChange={(e) => setRepo(e.target.value)} className="w-80" placeholder="facebook/react" />
-          <Button onClick={() => repo.trim() && refetch()} disabled={!repo.trim()}>
+          <Input
+            value={input}
+            onChange={(e) => setInput(e.target.value)}
+            className="w-80"
+            placeholder="wy-luke/who-starred-my-repo"
+          />
+          <Button
+            onClick={() => {
+              const value = input.trim();
+              if (!value) return;
+              navigate({ search: (prev) => ({ ...prev, repo: value }) });
+            }}
+            disabled={!input.trim() || isFetching}
+          >
             Analyze
           </Button>
         </div>
@@ -82,15 +95,6 @@ function App() {
               <StargazerCard key={`${s.login}-${index}`} s={s} />
             ))}
           </div>
-
-          {hasNextPage && (
-            <div className="mt-6 flex flex-col items-center">
-              <div ref={loadMoreRef} className="h-1 w-full" />
-              <Button onClick={() => fetchNextPage()} disabled={isFetching}>
-                {isFetchingNextPage ? "Loading more..." : "Load More"}
-              </Button>
-            </div>
-          )}
         </section>
       )}
     </div>
