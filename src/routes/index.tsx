@@ -85,10 +85,7 @@ function App() {
             className="w-80"
             placeholder="wy-luke/who-starred-my-repo"
           />
-          <Button
-            onClick={handleAnalyze}
-            disabled={!parsedRepo.success || isFetching}
-          >
+          <Button onClick={handleAnalyze} disabled={!parsedRepo.success || isFetching}>
             Analyze
           </Button>
         </div>
