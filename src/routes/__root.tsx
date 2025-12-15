@@ -34,7 +34,7 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
       },
       {
         rel: "icon",
-        href: "/star.ico",
+        href: "/star192.png",
       },
     ],
   }),
