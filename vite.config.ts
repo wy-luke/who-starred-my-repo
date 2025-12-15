@@ -11,19 +11,13 @@ const isTest = !!process.env.VITEST;
 
 const config = defineConfig({
   plugins: [
-    devtools(),
     ...(isTest ? [] : [nitro()]),
+    devtools(),
     // this is the plugin that enables path aliases
-    viteTsConfigPaths({
-      projects: ["./tsconfig.json"],
-    }),
+    viteTsConfigPaths({ projects: ["./tsconfig.json"] }),
     tailwindcss(),
     tanstackStart(),
-    viteReact({
-      babel: {
-        plugins: ["babel-plugin-react-compiler"],
-      },
-    }),
+    viteReact({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
   ],
   test: {},
 });
