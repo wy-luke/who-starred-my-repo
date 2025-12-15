@@ -1,6 +1,7 @@
 import axios from "axios";
 import { z } from "zod";
 import { env } from "@/env";
+import { stargazersMock } from "@/mock/mock.stargazers";
 import type { Stargazer } from "@/types";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
@@ -90,6 +91,11 @@ export async function fetchRepoStargazers(
 
   const normalized = repoSchema.parse(repo);
   const [owner, name] = normalized.split("/");
+
+  if (env.VITE_USE_MOCK) {
+    console.log(`Fetching stargazers for ${normalized}, return mock data`);
+    return { data: stargazersMock, nextPageParam: null };
+  }
 
   const headers: Record<string, string> = {};
   if (env.VITE_GITHUB_TOKEN) {

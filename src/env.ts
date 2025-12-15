@@ -13,8 +13,15 @@ export const env = createEnv({
   clientPrefix: "VITE_",
 
   client: {
-    VITE_APP_TITLE: z.string().min(1).optional(),
     VITE_GITHUB_TOKEN: z.string().optional(),
+    VITE_USE_MOCK: z
+      .string()
+      .optional()
+      .transform((value) => {
+        if (!value) return false;
+        const v = value.toLowerCase();
+        return v === "1" || v === "true" || v === "yes" || v === "on";
+      }),
   },
 
   /**
