@@ -57,6 +57,11 @@ function App() {
 
   const parsedRepo = useMemo(() => repoSchema.safeParse(input), [input]);
 
+  const handleAnalyze = () => {
+    if (!parsedRepo.success || isFetching) return;
+    navigate({ search: (prev) => ({ ...prev, repo: parsedRepo.data }) });
+  };
+
   return (
     <div
       className={`min-h-screen bg-linear-to-b from-slate-50 to-slate-100 ${
@@ -71,14 +76,17 @@ function App() {
           <Input
             value={input}
             onChange={(e) => setInput(e.target.value)}
+            onKeyDown={(e) => {
+              if (e.key === "Enter") {
+                e.preventDefault();
+                handleAnalyze();
+              }
+            }}
             className="w-80"
             placeholder="wy-luke/who-starred-my-repo"
           />
           <Button
-            onClick={() => {
-              if (!parsedRepo.success) return;
-              navigate({ search: (prev) => ({ ...prev, repo: parsedRepo.data }) });
-            }}
+            onClick={handleAnalyze}
             disabled={!parsedRepo.success || isFetching}
           >
             Analyze
