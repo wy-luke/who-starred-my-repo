@@ -41,7 +41,6 @@
     "@biomejs/biome": "2.2.4",
     "@faker-js/faker": "^10.1.0",
     "@tanstack/devtools-vite": "^0.3.12",
-    "@tanstack/router-plugin": "^1.141.2",
     "@types/node": "^22.19.3",
     "@types/react": "^19.2.7",
     "@types/react-dom": "^19.2.3",
