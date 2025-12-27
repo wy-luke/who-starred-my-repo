@@ -1,5 +1,5 @@
 import type { Stargazer } from "@/types";
-import { ln1p } from "./num";
+import { ln1p } from "./helper";
 
 const WEIGHTS = {
   followers: 0.5,
