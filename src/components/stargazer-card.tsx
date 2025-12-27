@@ -4,7 +4,7 @@ import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import type { Stargazer } from "@/types";
-import { fmtNum } from "@/utils/num";
+import { fmtNum } from "@/utils/helper";
 
 function Metric({ icon, value, label }: { icon: ReactNode; value: string; label: string }) {
   return (
