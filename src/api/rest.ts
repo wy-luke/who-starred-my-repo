@@ -29,12 +29,12 @@ type FetchRepoStargazersResponseRaw = {
   };
 }[];
 
-export type FetchRepoStargazersResponse = {
-  data: Stargazer[];
+type FetchRepoStargazersResponse = {
+  data: Partial<Stargazer>[];
   nextPage?: number;
 };
 
-export async function fetchRepoStargazers(repo: string, page = 1, perPage = 100): Promise<FetchRepoStargazersResponse> {
+async function fetchRepoStargazers(repo: string, page = 1, perPage = 100): Promise<FetchRepoStargazersResponse> {
   const repoSchema = z
     .string()
     .trim()
@@ -59,7 +59,7 @@ export async function fetchRepoStargazers(repo: string, page = 1, perPage = 100)
   const pagination = parseLinkHeader(linkHeader);
 
   const stargazers = response.data.map(
-    (item): Stargazer => ({
+    (item): Partial<Stargazer> => ({
       login: item.user.login,
       name: item.user.login,
       avatarUrl: item.user.avatar_url,
