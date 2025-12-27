@@ -2,12 +2,13 @@ import { useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { useEffect, useMemo, useState } from "react";
 import { z } from "zod";
-import { type FetchRepoStargazersResponse, fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
+import { fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Separator } from "@/components/ui/separator";
 import type { Stargazer } from "@/types";
+import { computeInfluenceScore } from "@/utils/influence";
 
 const stargazersQueryOptions = (repo: string) => ({
   queryKey: ["stargazers", repo] as const,
@@ -35,7 +36,7 @@ export const Route = createFileRoute("/")({
   loader: async ({ context, deps }) => {
     const repo = deps.repo;
     if (!repo) return;
-    await context.queryClient.ensureQueryData<FetchRepoStargazersResponse>(stargazersQueryOptions(repo));
+    await context.queryClient.ensureQueryData<Stargazer[]>(stargazersQueryOptions(repo));
   },
   component: App,
 });
@@ -52,7 +53,9 @@ function App() {
   const { data: stargazers = [], isFetching } = useQuery({
     ...stargazersQueryOptions(repo),
     enabled: !!repo,
-    select: (d: FetchRepoStargazersResponse): Stargazer[] => d.data,
+    select: (d: Stargazer[]): (Stargazer & { influenceScore?: number })[] => {
+      return d.map((s) => ({ ...s, influenceScore: computeInfluenceScore(s) }));
+    },
   });
 
   const parsedRepo = useMemo(() => repoSchema.safeParse(input), [input]);

@@ -9,3 +9,10 @@ export function fmtNum(n?: number) {
     maximumFractionDigits: 1,
   }).format(n);
 }
+
+/**
+ * 计算 ln(1 + x)，并处理 x 为负数的情况
+ */
+export function ln1p(x: number) {
+  return Math.log1p(Math.max(0, x));
+}

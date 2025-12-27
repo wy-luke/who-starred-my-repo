@@ -36,8 +36,8 @@ export default function StargazerCard({ s }: { s: Stargazer }) {
 
         <div className="mt-2 grid grid-cols-3 gap-2">
           <Metric icon={<Users />} value={fmtNum(s.followersCount)} label="Followers" />
+          <Metric icon={<BookMarked />} value={fmtNum(s.publicReposCount)} label="All Repos" />
           <Metric icon={<Star />} value={fmtNum(s.starsCount)} label="All Stars" />
-          <Metric icon={<BookMarked />} value={fmtNum(s.publicReposCount)} label="Repositories" />
         </div>
       </div>
 

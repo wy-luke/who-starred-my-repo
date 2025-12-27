@@ -165,7 +165,7 @@ export async function fetchRepoStargazers(
   return { data: transformed, nextPageParam: next };
 }
 
-export async function fetchAllRepoStargazers(repo: string): Promise<FetchRepoStargazersResponse> {
+export async function fetchAllRepoStargazers(repo: string): Promise<Stargazer[]> {
   let offset: string | null = null;
   const all: Stargazer[] = [];
   while (true) {
@@ -174,5 +174,5 @@ export async function fetchAllRepoStargazers(repo: string): Promise<FetchRepoSta
     offset = res.nextPageParam;
     if (!offset) break;
   }
-  return { data: all, nextPageParam: null };
+  return all;
 }
