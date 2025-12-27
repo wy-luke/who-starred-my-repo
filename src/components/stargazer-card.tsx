@@ -21,7 +21,7 @@ function Metric({ icon, value, label }: { icon: ReactNode; value: string; label:
 export default function StargazerCard({ s }: { s: Stargazer }) {
   return (
     <Card className="w-65 gap-0 py-0">
-      <div className="px-4 pt-3 pb-2">
+      <div className="px-4 pt-3 pb-3">
         <div className="flex items-center gap-4">
           <Avatar className="size-10">
             <AvatarImage src={s.avatarUrl} alt={`${s.name} avatar`} />
@@ -29,12 +29,12 @@ export default function StargazerCard({ s }: { s: Stargazer }) {
           </Avatar>
 
           <div className="min-w-0">
-            <div className="truncate text-xl font-semibold tracking-tight text-foreground">{s.name}</div>
+            <div className="truncate text-l font-semibold tracking-tight text-foreground">{s.name}</div>
             <div className="truncate text-sm text-muted-foreground">@{s.login}</div>
           </div>
         </div>
 
-        <div className="mt-2 grid grid-cols-3 gap-2">
+        <div className="mt-4 grid grid-cols-3 gap-2">
           <Metric icon={<Users />} value={fmtNum(s.followersCount)} label="Followers" />
           <Metric icon={<BookMarked />} value={fmtNum(s.publicReposCount)} label="All Repos" />
           <Metric icon={<Star />} value={fmtNum(s.starsCount)} label="All Stars" />

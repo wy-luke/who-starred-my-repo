@@ -145,6 +145,10 @@ function App() {
     [sortedStargazers, visibleCount],
   );
 
+  const totalCount = sortedStargazers.length;
+  const shownCount = Math.min(visibleCount, totalCount);
+  const isPaginated = totalCount > INITIAL_VISIBLE;
+
   const handleAnalyze = () => {
     if (!parsedRepo.success || isBusy) return;
     navigate({
@@ -247,37 +251,42 @@ function App() {
         ) : null}
 
         {hasResults ? (
-          <>
-            <div className="mt-4 flex flex-wrap items-center justify-center gap-2">
-              <span className="text-sm text-muted-foreground">Sort by:</span>
-              <Select value={sort} onValueChange={(v) => handleSortKeyChange(sortKeySchema.parse(v))}>
-                <SelectTrigger className="w-44">
-                  <SelectValue />
-                </SelectTrigger>
-                <SelectContent>
-                  {Object.entries(sortLabels).map(([k, label]) => (
-                    <SelectItem key={k} value={k}>
-                      {label}
-                    </SelectItem>
-                  ))}
-                </SelectContent>
-              </Select>
-              <Button
-                type="button"
-                variant="outline"
-                size="icon"
-                onClick={toggleSortDir}
-                title={dir === "asc" ? "Ascending" : "Descending"}
-                aria-label="Toggle sort direction"
-              >
-                <ArrowDownUp />
-              </Button>
-            </div>
+          <div className="mt-4 flex flex-wrap items-center justify-center gap-2 text-sm text-muted-foreground">
+            <span>Sort by:</span>
+            <Select value={sort} onValueChange={(v) => handleSortKeyChange(sortKeySchema.parse(v))}>
+              <SelectTrigger className="w-44">
+                <SelectValue className="hidden!" />
+                <span className="line-clamp-1 flex items-center gap-2">{sortLabels[sort]}</span>
+              </SelectTrigger>
+              <SelectContent>
+                {Object.entries(sortLabels).map(([k, label]) => (
+                  <SelectItem key={k} value={k}>
+                    {label}
+                  </SelectItem>
+                ))}
+              </SelectContent>
+            </Select>
+            <Button
+              type="button"
+              variant="outline"
+              size="icon"
+              onClick={toggleSortDir}
+              title={dir === "asc" ? "Ascending" : "Descending"}
+              aria-label="Toggle sort direction"
+            >
+              <ArrowDownUp />
+            </Button>
 
-            <div className="mt-3 text-sm text-muted-foreground">
-              Showing {Math.min(visibleCount, sortedStargazers.length)} / {sortedStargazers.length}
-            </div>
-          </>
+            <span className="ml-1">
+              {isPaginated ? (
+                <>
+                  Showing {shownCount} / {totalCount}
+                </>
+              ) : (
+                <>Total {totalCount}</>
+              )}
+            </span>
+          </div>
         ) : null}
       </section>
 
