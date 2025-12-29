@@ -290,7 +290,7 @@ function App() {
                   <TooltipContent side="top" className="p-3">
                     <div className="space-y-1.5">
                       <p className="font-semibold text-xs text-white border-b border-slate-700 pb-1.5 mb-1">
-                        Influence Weights
+                        Influence Score Weights
                       </p>
                       <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[11px] text-slate-400">
                         <span>Followers</span> <span className="font-medium text-slate-200">50%</span>
