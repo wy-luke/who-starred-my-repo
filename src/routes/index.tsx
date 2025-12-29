@@ -1,6 +1,6 @@
 import { type DefaultError, type QueryClient, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownUp, Info, Loader2, Search, X } from "lucide-react";
+import { ArrowDownUp, Info, Search, X } from "lucide-react";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
@@ -9,6 +9,7 @@ import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   SORT_KEYS,
@@ -62,10 +63,10 @@ export const Route = createFileRoute("/")({
     return result;
   },
   loaderDeps: ({ search }: { search: { repo?: string } }) => ({ repo: search.repo ?? "" }),
-  loader: async ({ context, deps }: { context: { queryClient: QueryClient }; deps: { repo: string } }) => {
+  loader: ({ context, deps }: { context: { queryClient: QueryClient }; deps: { repo: string } }) => {
     const repo = deps.repo;
     if (!repo) return;
-    await context.queryClient.ensureQueryData(stargazersQueryOptions(repo));
+    void context.queryClient.prefetchQuery(stargazersQueryOptions(repo));
   },
   component: App,
 });
@@ -164,7 +165,6 @@ function App() {
   };
 
   const showValidationError = normalizedInput.length > 0 && !parsedRepo.success;
-  const showInitialLoading = hasRepo && !hasResults && isBusy && !isError;
   const showEmptyState = hasRepo && !hasResults && !isBusy && !isError;
 
   return (
@@ -210,6 +210,7 @@ function App() {
                   handleAnalyze();
                 }
               }}
+              disabled={isBusy}
               className="w-full pl-12 h-14 text-lg bg-white shadow-xl shadow-slate-200/60 border-slate-200 focus:border-slate-400 rounded-2xl transition-all focus:ring-4 focus:ring-slate-100"
               placeholder="e.g. facebook/react"
               aria-label="Repository"
@@ -233,7 +234,7 @@ function App() {
                 disabled={!parsedRepo.success || isBusy}
                 className="h-10 px-5 rounded-xl font-bold shadow-sm transition-all bg-slate-900 hover:bg-slate-800 text-white"
               >
-                {isBusy ? <Loader2 className="animate-spin mr-2 size-4" /> : null}
+                {isBusy ? <Spinner className="mr-2" /> : null}
                 Analyze
               </Button>
             </div>
@@ -252,13 +253,6 @@ function App() {
             </div>
           ) : null}
 
-          {showInitialLoading ? (
-            <div className="mt-12 flex flex-col items-center gap-4 text-slate-400 animate-pulse">
-              <Loader2 className="size-10 animate-spin text-slate-300" />
-              <span className="text-sm font-medium tracking-wide uppercase">Fetching stargazers...</span>
-            </div>
-          ) : null}
-
           {showEmptyState ? (
             <div className="mt-12 p-8 rounded-2xl border border-slate-200 bg-white shadow-sm max-w-md mx-auto text-center">
               <p className="text-slate-700 font-semibold text-lg">No stargazers found</p>
@@ -267,6 +261,15 @@ function App() {
           ) : null}
         </div>
       </div>
+
+      {hasRepo && !hasResults && isBusy && !isError ? (
+        <section className="max-w-[90rem] mx-auto px-4 sm:px-6 pb-20">
+          <div className="mt-12 rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-sm shadow-sm p-10 flex flex-col items-center gap-4 text-slate-500">
+            <Spinner className="size-10 text-slate-400" />
+            <div className="text-sm font-semibold tracking-wide uppercase">Fetching stargazers...</div>
+          </div>
+        </section>
+      ) : null}
 
       {hasResults ? (
         <section className="max-w-[90rem] mx-auto px-4 sm:px-6 pb-20 animate-in fade-in slide-in-from-bottom-8 duration-700 fill-mode-forwards">
@@ -278,6 +281,12 @@ function App() {
               {isPaginated && (
                 <span className="text-slate-400 border-l border-slate-300 pl-3">Showing top {shownCount}</span>
               )}
+              {isBusy ? (
+                <div className="flex items-center gap-1 text-[11px] text-slate-400">
+                  <Spinner className="size-3" />
+                  <span>Updating...</span>
+                </div>
+              ) : null}
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -303,7 +312,10 @@ function App() {
                 </Tooltip>
               </div>
               <Select value={sort} onValueChange={(v) => handleSortKeyChange(sortKeySchema.parse(v))}>
-                <SelectTrigger className="w-full sm:w-48 bg-white border-slate-200 focus:ring-slate-200 h-10 rounded-xl font-medium text-slate-700 shadow-sm">
+                <SelectTrigger
+                  disabled={isBusy}
+                  className="w-full sm:w-48 bg-white border-slate-200 focus:ring-slate-200 h-10 rounded-xl font-medium text-slate-700 shadow-sm"
+                >
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
@@ -320,6 +332,7 @@ function App() {
                 variant="outline"
                 size="icon"
                 onClick={toggleSortDir}
+                disabled={isBusy}
                 className="size-10 rounded-xl border-slate-200 hover:bg-slate-50 hover:text-slate-900 shadow-sm"
                 title={dir === "asc" ? "Ascending" : "Descending"}
               >
@@ -348,6 +361,7 @@ function App() {
                 type="button"
                 variant="outline"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
+                disabled={isBusy}
                 className="h-12 px-8 rounded-full border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 shadow-sm text-base font-semibold transition-all hover:shadow-md hover:-translate-y-1 bg-white"
               >
                 Load more stargazers
