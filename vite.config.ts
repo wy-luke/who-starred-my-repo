@@ -23,7 +23,13 @@ export default defineConfig({
     tanstackStart(),
     viteReact({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
   ],
-  test: {},
+  test: {
+    include: ["tests/**/*.test.ts"],
+    environment: "node",
+    clearMocks: true,
+    restoreMocks: true,
+    mockReset: true,
+  },
   esbuild: {
     drop: ["console", "debugger"],
   },
