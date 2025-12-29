@@ -1,6 +1,6 @@
 import { type DefaultError, type QueryClient, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownUp, Github, Loader2, Search, X } from "lucide-react";
+import { ArrowDownUp, Github, Info, Loader2, Search, X } from "lucide-react";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
@@ -8,6 +8,7 @@ import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import {
   SORT_KEYS,
   SORT_ORDERS,
@@ -267,7 +268,27 @@ function App() {
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
-              <span className="text-sm text-slate-400 hidden sm:inline font-medium">Sort by</span>
+              <div className="flex items-center gap-1.5 sm:flex">
+                <span className="text-sm text-slate-400 font-medium">Sort by</span>
+                <Tooltip>
+                  <TooltipTrigger asChild>
+                    <Info className="size-3.5 text-slate-400 hover:text-slate-600 transition-colors cursor-help" />
+                  </TooltipTrigger>
+                  <TooltipContent side="top" className="p-3">
+                    <div className="space-y-1.5">
+                      <p className="font-semibold text-xs text-white border-b border-slate-700 pb-1.5 mb-1">
+                        Influence Weights
+                      </p>
+                      <div className="grid grid-cols-[1fr_auto] gap-x-4 gap-y-1 text-[11px] text-slate-400">
+                        <span>Followers</span> <span className="font-medium text-slate-200">50%</span>
+                        <span>Owner Stars</span> <span className="font-medium text-slate-200">25%</span>
+                        <span>Collab Stars</span> <span className="font-medium text-slate-200">20%</span>
+                        <span>Public Repos</span> <span className="font-medium text-slate-200">5%</span>
+                      </div>
+                    </div>
+                  </TooltipContent>
+                </Tooltip>
+              </div>
               <Select value={sort} onValueChange={(v) => handleSortKeyChange(sortKeySchema.parse(v))}>
                 <SelectTrigger className="w-full sm:w-48 bg-white border-slate-200 focus:ring-slate-200 h-10 rounded-xl font-medium text-slate-700 shadow-sm">
                   <SelectValue />

@@ -3,7 +3,6 @@ import { BookMarked, CalendarDays, ExternalLink, Star, Trophy, Users } from "luc
 import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
-import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import type { Stargazer, StargazerWithInfluence } from "@/types";
 import { fmtNum } from "@/utils/helper";
 
@@ -69,24 +68,10 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
             </div>
 
             {influence !== undefined && (
-              <Tooltip>
-                <TooltipTrigger asChild>
-                  <div className="flex items-center gap-1 text-[10px] text-slate-300 font-medium cursor-help select-none hover:text-slate-500 transition-colors">
-                    <Trophy className="size-3" />
-                    <span>{fmtNum(influence)}</span>
-                  </div>
-                </TooltipTrigger>
-                <TooltipContent side="top">
-                  <div className="text-xs">
-                    <p className="font-semibold mb-1">Influence Score: {influence}</p>
-                    <p className="opacity-90 leading-tight text-[10px] text-slate-200">
-                      Calculated based on followers (50%), <br />
-                      owner stars (25%), collab stars (20%), <br />
-                      and public repos (5%).
-                    </p>
-                  </div>
-                </TooltipContent>
-              </Tooltip>
+              <div className="flex items-center gap-1 text-[10px] text-slate-300 font-medium select-none group-hover:text-slate-500 transition-colors">
+                <Trophy className="size-3" />
+                <span>{fmtNum(influence)}</span>
+              </div>
             )}
           </div>
         </div>
