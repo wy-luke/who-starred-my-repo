@@ -12,13 +12,6 @@ export function fmtNum(n?: number) {
   }).format(n);
 }
 
-/**
- * 计算 ln(1 + x)，并处理 x 为负数的情况
- */
-export function ln1p(x: number) {
-  return Math.log1p(Math.max(0, x));
-}
-
 const SORT_KEY_MAP: Record<SortKey, keyof StargazerWithInfluence> = {
   influence: "influence",
   starredAt: "starredAt",

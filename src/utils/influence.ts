@@ -1,5 +1,4 @@
 import type { Stargazer } from "@/types";
-import { ln1p } from "./helper";
 
 const WEIGHTS = {
   followers: 0.5,
@@ -17,11 +16,11 @@ export function computeInfluenceScore(s: Stargazer): number {
   const collabStars = s.collabStarsCount ?? 0;
   const publicRepos = s.publicReposCount ?? 0;
 
-  const F = ln1p(followers);
-  const O = ln1p(ownerStars);
-  const C = ln1p(collabStars);
-  const R = ln1p(publicRepos);
+  const F = followers;
+  const O = ownerStars;
+  const C = collabStars;
+  const R = publicRepos;
 
   const score = WEIGHTS.followers * F + WEIGHTS.ownerStars * O + WEIGHTS.collabStars * C + WEIGHTS.repos * R;
-  return score;
+  return Math.round(score * 10) / 10;
 }

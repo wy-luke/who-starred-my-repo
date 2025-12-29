@@ -63,7 +63,7 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
 
         <div className="border-t border-slate-100 bg-slate-50/50 px-5 py-3 group-hover:bg-slate-50 transition-colors duration-300">
           <div className="flex items-center justify-between">
-            <div className="flex items-center gap-2 text-xs font-medium text-slate-400 group-hover:text-slate-500">
+            <div className="flex items-center gap-2 text-xs font-medium text-slate-400 group-hover:text-slate-500 whitespace-nowrap">
               <CalendarDays className="size-3.5" />
               <span>Starred at {dayjs(s.starredAt).format("MMM D, YYYY")}</span>
             </div>
@@ -73,12 +73,12 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
                 <TooltipTrigger asChild>
                   <div className="flex items-center gap-1 text-[10px] text-slate-300 font-medium cursor-help select-none hover:text-slate-500 transition-colors">
                     <Trophy className="size-3" />
-                    <span>{influence.toFixed(1)}</span>
+                    <span>{fmtNum(influence)}</span>
                   </div>
                 </TooltipTrigger>
                 <TooltipContent side="top">
                   <div className="text-xs">
-                    <p className="font-semibold mb-1">Influence Score: {influence.toFixed(2)}</p>
+                    <p className="font-semibold mb-1">Influence Score: {influence}</p>
                     <p className="opacity-90 leading-tight text-[10px] text-slate-200">
                       Calculated based on followers (50%), <br />
                       owner stars (25%), collab stars (20%), <br />
