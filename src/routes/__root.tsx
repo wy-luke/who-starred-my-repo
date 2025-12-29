@@ -3,7 +3,9 @@ import type { QueryClient } from "@tanstack/react-query";
 import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
 import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
+import { useEffect } from "react";
 import appCss from "../styles.css?url";
+import reportWebVitals from "../utils/reportWebVitals";
 
 interface MyRouterContext {
   queryClient: QueryClient;
@@ -43,6 +45,10 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
 });
 
 function RootDocument({ children }: { children: React.ReactNode }) {
+  useEffect(() => {
+    reportWebVitals(console.log);
+  }, []);
+
   return (
     <html lang="en">
       <head>

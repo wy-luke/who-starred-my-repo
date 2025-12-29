@@ -1,7 +1,7 @@
 import { type DefaultError, type QueryClient, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownUp, Github, Loader2, Search, X } from "lucide-react";
-import { useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
 import StargazerCard from "@/components/stargazer-card";
@@ -156,15 +156,19 @@ function App() {
   };
 
   const handleSortKeyChange = (next: SortKey) => {
+startTransition(() => {
     navigate({ search: (prev: SearchParams) => ({ ...prev, sort: next }) });
+});
   };
 
   const toggleSortDir = () => {
+startTransition(() => {
     navigate({
       search: (prev: SearchParams) => ({
         ...prev,
         dir: dir === "asc" ? "desc" : "asc",
       }),
+});
     });
   };
 

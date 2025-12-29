@@ -24,6 +24,9 @@ const config = defineConfig({
     viteReact({ babel: { plugins: ["babel-plugin-react-compiler"] } }),
   ],
   test: {},
+  esbuild: {
+    drop: ["console", "debugger"],
+  },
 });
 
 export default config;
