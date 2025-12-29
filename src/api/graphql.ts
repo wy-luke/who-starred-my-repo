@@ -94,6 +94,7 @@ export async function fetchRepoStargazers(
 
   if (env.VITE_USE_MOCK) {
     console.log(`Fetching stargazers for ${normalized}, return mock data`);
+    await new Promise((resolve) => setTimeout(resolve, 1000));
     return { data: generateStargazersMock(), nextPageParam: null };
   }
 
@@ -169,10 +170,13 @@ export async function fetchAllRepoStargazers(repo: string): Promise<Stargazer[]>
   let offset: string | null = null;
   const all: Stargazer[] = [];
   while (true) {
-    const res = await fetchRepoStargazers(repo, 100, offset);
+    const res = await fetchRepoStargazers(repo, 50, offset);
     all.push(...res.data);
     offset = res.nextPageParam;
     if (!offset) break;
+
+    // 避免触发 GitHub API 速率限制
+    await new Promise((resolve) => setTimeout(resolve, 100));
   }
   return all;
 }
