@@ -1,7 +1,8 @@
 import { faker } from "@faker-js/faker";
 import type { Stargazer } from "@/types";
 
-export function generateStargazersMock(count?: number): Stargazer[] {
+export function generateStargazersMock(count?: number, seed?: number): Stargazer[] {
+  if (typeof seed === "number") faker.seed(seed);
   const cnt = count ?? Math.floor(Math.random() * 100) + 1;
 
   return Array.from({ length: cnt }, (_, i) => {

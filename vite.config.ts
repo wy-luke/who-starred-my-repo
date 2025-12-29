@@ -9,7 +9,7 @@ import viteTsConfigPaths from "vite-tsconfig-paths";
 
 const isTest = !!process.env.VITEST;
 
-const config = defineConfig({
+export default defineConfig({
   server: {
     port: 3001,
     open: true,
@@ -28,5 +28,3 @@ const config = defineConfig({
     drop: ["console", "debugger"],
   },
 });
-
-export default config;

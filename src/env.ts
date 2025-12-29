@@ -14,6 +14,7 @@ export const env = createEnv({
 
   client: {
     VITE_GITHUB_TOKEN: z.string().optional(),
+    VITE_MOCK_SEED: z.coerce.number().int().nonnegative().optional(),
     VITE_USE_MOCK: z
       .string()
       .optional()

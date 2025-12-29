@@ -95,7 +95,7 @@ export async function fetchRepoStargazers(
   if (env.VITE_USE_MOCK) {
     console.log(`Fetching stargazers for ${normalized}, return mock data`);
     await new Promise((resolve) => setTimeout(resolve, 1000));
-    return { data: generateStargazersMock(), nextPageParam: null };
+    return { data: generateStargazersMock(undefined, env.VITE_MOCK_SEED), nextPageParam: null };
   }
 
   const headers: Record<string, string> = {};
