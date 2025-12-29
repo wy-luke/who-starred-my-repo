@@ -1,9 +1,10 @@
 import { type DefaultError, type QueryClient, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { ArrowDownUp, Github, Info, Loader2, Search, X } from "lucide-react";
+import { ArrowDownUp, Info, Loader2, Search, X } from "lucide-react";
 import { startTransition, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
+import { Github } from "@/components/icons/github";
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -171,12 +172,24 @@ function App() {
       <div
         className={`relative transition-all duration-700 ease-in-out ${!hasRepo && !hasResults ? "min-h-screen flex flex-col justify-center pb-40" : "pt-12 pb-8"}`}
       >
+        <div className="absolute top-6 right-6 flex items-center gap-3">
+          <Button
+            asChild
+            variant="outline"
+            size="icon-sm"
+            className="rounded-full border-slate-200 bg-white/80 hover:bg-white shadow-sm"
+          >
+            <a
+              href="https://github.com/wy-luke/who-starred-my-repo"
+              target="_blank"
+              rel="noreferrer"
+              aria-label="Open project GitHub repository"
+            >
+              <Github className="size-4" />
+            </a>
+          </Button>
+        </div>
         <div className="max-w-2xl mx-auto px-4 text-center">
-          <div className="inline-flex items-center justify-center p-2 px-4 bg-white rounded-full shadow-sm mb-8 ring-1 ring-slate-200">
-            <Github className="size-5 mr-2 text-slate-700" />
-            <span className="text-sm font-semibold text-slate-600 tracking-wide">Open Source Analytics</span>
-          </div>
-
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 mb-6 drop-shadow-sm">
             Who Starred My Repo?
           </h1>
