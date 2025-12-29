@@ -12,3 +12,9 @@ export type Stargazer = {
 };
 
 export type StargazerWithInfluence = Stargazer & { influence: number };
+
+export const SORT_KEYS = ["influence", "starredAt", "followers", "stars", "repos"] as const;
+export type SortKey = (typeof SORT_KEYS)[number];
+
+export const SORT_ORDERS = ["desc", "asc"] as const;
+export type SortOrder = (typeof SORT_ORDERS)[number];

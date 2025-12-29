@@ -8,19 +8,23 @@ import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
-import type { Stargazer, StargazerWithInfluence } from "@/types";
-import { compareIsoString, compareNum, compareText, fmtNum } from "@/utils/helper";
+import {
+  SORT_KEYS,
+  SORT_ORDERS,
+  type SortKey,
+  type SortOrder,
+  type Stargazer,
+  type StargazerWithInfluence,
+} from "@/types";
+import { compareStargazer, fmtNum } from "@/utils/helper";
 import { computeInfluenceScore } from "@/utils/influence";
 
-const sortKeySchema = z.enum(["influence", "starredAt", "followers", "stars", "repos"]);
-type SortKey = z.infer<typeof sortKeySchema>;
+type SearchParams = { repo?: string; sort?: SortKey; dir?: SortOrder };
 
-const sortDirSchema = z.enum(["desc", "asc"]);
-type SortDir = z.infer<typeof sortDirSchema>;
+const sortKeySchema = z.enum(SORT_KEYS);
+const sortDirSchema = z.enum(SORT_ORDERS);
 
-type SearchParams = { repo?: string; sort?: SortKey; dir?: SortDir };
-
-const sortLabels: Record<SortKey, string> = {
+const SORT_LABELS: Record<SortKey, string> = {
   influence: "Influence Score",
   starredAt: "Starred Date",
   followers: "Followers Count",
@@ -92,34 +96,8 @@ function App() {
   const sortedStargazers = useMemo(() => {
     const list = [...stargazers];
 
-    const direction: 1 | -1 = dir === "asc" ? 1 : -1;
-
     list.sort((a, b) => {
-      let primary = 0;
-      switch (sort) {
-        case "influence":
-          primary = compareNum(a.influence, b.influence, direction);
-          break;
-        case "starredAt":
-          primary = compareIsoString(a.starredAt, b.starredAt, direction);
-          break;
-        case "followers":
-          primary = compareNum(a.followersCount, b.followersCount, direction);
-          break;
-        case "stars":
-          primary = compareNum(a.starsCount, b.starsCount, direction);
-          break;
-        case "repos":
-          primary = compareNum(a.publicReposCount, b.publicReposCount, direction);
-          break;
-        default:
-          primary = 0;
-      }
-
-      if (!Number.isFinite(primary)) primary = 0;
-      if (primary !== 0) return primary;
-
-      return compareText(a.login, b.login);
+      return compareStargazer(a, b, sort, dir);
     });
 
     return list;
@@ -156,19 +134,19 @@ function App() {
   };
 
   const handleSortKeyChange = (next: SortKey) => {
-startTransition(() => {
-    navigate({ search: (prev: SearchParams) => ({ ...prev, sort: next }) });
-});
+    startTransition(() => {
+      navigate({ search: (prev: SearchParams) => ({ ...prev, sort: next }) });
+    });
   };
 
   const toggleSortDir = () => {
-startTransition(() => {
-    navigate({
-      search: (prev: SearchParams) => ({
-        ...prev,
-        dir: dir === "asc" ? "desc" : "asc",
-      }),
-});
+    startTransition(() => {
+      navigate({
+        search: (prev: SearchParams) => ({
+          ...prev,
+          dir: dir === "asc" ? "desc" : "asc",
+        }),
+      });
     });
   };
 
@@ -295,7 +273,7 @@ startTransition(() => {
                   <SelectValue />
                 </SelectTrigger>
                 <SelectContent>
-                  {Object.entries(sortLabels).map(([k, label]) => (
+                  {Object.entries(SORT_LABELS).map(([k, label]) => (
                     <SelectItem key={k} value={k} className="cursor-pointer font-medium">
                       {label}
                     </SelectItem>
