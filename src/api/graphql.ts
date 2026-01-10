@@ -1,3 +1,4 @@
+import { createServerFn } from "@tanstack/react-start";
 import axios from "axios";
 import { z } from "zod";
 import { env } from "@/env";
@@ -5,11 +6,6 @@ import { generateStargazersMock } from "@/mock/mock.stargazers";
 import type { Stargazer } from "@/types";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
-
-export const repoSchema = z
-  .string()
-  .trim()
-  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "Please input a valid repo name (e.g. facebook/react)");
 
 type GraphQLResponse<T> = {
   data?: T | null;
@@ -84,25 +80,36 @@ export type FetchRepoStargazersResponse = {
   nextPageParam: string | null;
 };
 
-export async function fetchRepoStargazers(
-  repo: string,
-  limit = 100,
-  offset: string | null,
-): Promise<FetchRepoStargazersResponse> {
-  const normalized = repoSchema.parse(repo);
-  const [owner, name] = normalized.split("/");
+export const repoSchema = z
+  .string()
+  .trim()
+  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "Please input a valid repo name (e.g. facebook/react)");
+
+const fetchRepoStargazersParamsSchema = z.object({
+  repo: repoSchema,
+  limit: z.number().optional().default(100),
+  offset: z.string().nullable().optional(),
+});
+
+type FetchRepoStargazersParams = z.infer<typeof fetchRepoStargazersParamsSchema>;
+
+async function fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<FetchRepoStargazersResponse> {
+  const parsedParams = fetchRepoStargazersParamsSchema.parse(params);
+
+  const { repo, limit, offset } = parsedParams;
+  const [owner, name] = repo.split("/");
 
   if (env.VITE_USE_MOCK) {
-    console.log(`Fetching stargazers for ${normalized}, return mock data`);
+    console.log(`Fetching stargazers for ${repo}, return mock data`);
     await new Promise((resolve) => setTimeout(resolve, 1000));
     return { data: generateStargazersMock(undefined, env.VITE_MOCK_SEED), nextPageParam: null };
   }
 
   const headers: Record<string, string> = {};
-  if (env.VITE_GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${env.VITE_GITHUB_TOKEN}`;
+  if (env.GITHUB_TOKEN) {
+    headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
   } else {
-    console.warn("VITE_GITHUB_TOKEN is not set, requests may be rate-limited");
+    console.warn("GITHUB_TOKEN is not set, requests may be rate-limited");
   }
 
   let payload: GraphQLResponse<RepoStargazersData>;
@@ -131,10 +138,10 @@ export async function fetchRepoStargazers(
     throw new Error(`GitHub GraphQL responded with errors: ${combined}`);
   }
 
-  const data = payload.data;
-  if (!data || !data.repository) return { data: [], nextPageParam: null };
+  const resData = payload.data;
+  if (!resData || !resData.repository) return { data: [], nextPageParam: null };
 
-  const edges = data.repository.stargazers.edges;
+  const edges = resData.repository.stargazers.edges;
 
   const transformed: Stargazer[] = edges.map((edge) => {
     const u = edge.node;
@@ -161,22 +168,36 @@ export async function fetchRepoStargazers(
     } satisfies Stargazer;
   });
 
-  const pageInfo = data.repository.stargazers.pageInfo;
+  const pageInfo = resData.repository.stargazers.pageInfo;
   const next = pageInfo.hasNextPage ? pageInfo.endCursor : null;
   return { data: transformed, nextPageParam: next };
 }
 
-export async function fetchAllRepoStargazers(repo: string): Promise<Stargazer[]> {
-  let offset: string | null = null;
-  const all: Stargazer[] = [];
-  while (true) {
-    const res = await fetchRepoStargazers(repo, 50, offset);
-    all.push(...res.data);
-    offset = res.nextPageParam;
-    if (!offset) break;
+const fetchAllRepoStargazersParamsSchema = z.object({
+  repo: repoSchema,
+  countPerFetch: z.number().int().min(1).max(100).optional().default(50),
+  timeout: z.number().int().min(100).optional().default(100),
+});
 
-    // 避免触发 GitHub API 速率限制
-    await new Promise((resolve) => setTimeout(resolve, 100));
-  }
-  return all;
-}
+/**
+ * Fetch all stargazers for a repo.
+ */
+export const fetchAllRepoStargazers = createServerFn({ method: "POST" })
+  .inputValidator(fetchAllRepoStargazersParamsSchema)
+  .handler(async ({ data }): Promise<Stargazer[]> => {
+    const { repo, countPerFetch, timeout } = data;
+
+    let offset: string | null = null;
+    const all: Stargazer[] = [];
+
+    while (true) {
+      const res = await fetchRepoStargazers({ repo, limit: countPerFetch, offset });
+      all.push(...res.data);
+      offset = res.nextPageParam;
+      if (!offset) break;
+      // 避免触发 GitHub API 速率限制
+      await new Promise((resolve) => setTimeout(resolve, timeout));
+    }
+
+    return all;
+  });

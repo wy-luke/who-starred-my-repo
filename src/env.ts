@@ -4,6 +4,7 @@ import { z } from "zod";
 export const env = createEnv({
   server: {
     SERVER_URL: z.url().optional(),
+    GITHUB_TOKEN: z.string().optional(),
   },
 
   /**
@@ -13,7 +14,6 @@ export const env = createEnv({
   clientPrefix: "VITE_",
 
   client: {
-    VITE_GITHUB_TOKEN: z.string().optional(),
     VITE_MOCK_SEED: z.coerce.number().int().nonnegative().optional(),
     VITE_USE_MOCK: z
       .string()

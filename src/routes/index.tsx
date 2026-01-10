@@ -1,4 +1,4 @@
-import { type DefaultError, type QueryClient, useQuery } from "@tanstack/react-query";
+import { type DefaultError, type QueryClient, type UseQueryOptions, useQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownUp, Info, Search, X } from "lucide-react";
 import { startTransition, useEffect, useMemo, useState } from "react";
@@ -35,14 +35,15 @@ const SORT_LABELS: Record<SortKey, string> = {
   repos: "Repos Count",
 };
 
-const stargazersQueryOptions = (repo: string) => ({
-  queryKey: ["stargazers", repo] as const,
-  queryFn: () => fetchAllRepoStargazers(repo),
-  staleTime: 5 * 60 * 1000,
-  gcTime: 30 * 60 * 1000,
-  refetchOnWindowFocus: false,
-  retry: 1,
-});
+const stargazersQueryOptions = (repo: string) =>
+  ({
+    queryKey: ["stargazers", repo] as const,
+    queryFn: () => fetchAllRepoStargazers({ data: { repo } }),
+    staleTime: 5 * 60 * 1000,
+    gcTime: 30 * 60 * 1000,
+    refetchOnWindowFocus: false,
+    retry: 1,
+  }) satisfies UseQueryOptions<Stargazer[]>;
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>) => {
