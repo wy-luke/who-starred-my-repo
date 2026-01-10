@@ -5,7 +5,7 @@ dist-ssr
 coverage
 *.local
 count.txt
-.env
+.env.local
 .nitro
 .tanstack
 .wrangler
