@@ -19,6 +19,10 @@
   - 👥 粉丝 (Follower) 数量
   - 📦 公开仓库数量
 
+在线预览: [Who Starred My Repo](https://who-starred-my-repo.vercel.app/)
+
+> 你可能会遇到 GitHub API 的速率限制导致请求失败，此时你可以 Clone 本项目并在本地使用自己的 GitHub Token 来运行
+
 ## 📸 截图展示
 
 ![screenshot](./public/screenshot.png)

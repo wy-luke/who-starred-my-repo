@@ -19,6 +19,10 @@ Have you ever wondered whether there are hidden open-source influencers among th
   - 👥 Followers Count
   - 📦 Public Repositories
 
+Check out the live demo: [Who Starred My Repo](https://who-starred-my-repo.vercel.app/)
+
+> You may encounter rate limits from GitHub API causing request failures. You could clone the project and run it locally with your own GitHub token.
+
 ## 📸 Screenshots
 
 ![screenshot](./public/screenshot.png)
