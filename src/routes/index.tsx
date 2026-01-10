@@ -173,29 +173,23 @@ function App() {
       <div
         className={`relative transition-all duration-700 ease-in-out ${!hasRepo && !hasResults ? "min-h-screen flex flex-col justify-center pb-40" : "pt-12 pb-8"}`}
       >
-        <div className="absolute top-6 right-6 flex items-center gap-3">
-          <Button
-            asChild
-            variant="outline"
-            size="icon-sm"
-            className="rounded-full border-slate-200 bg-white/80 hover:bg-white shadow-sm"
-          >
+        <div className="max-w-2xl mx-auto px-4 text-center">
+          <div className="flex justify-center mb-6">
             <a
               href="https://github.com/wy-luke/who-starred-my-repo"
               target="_blank"
               rel="noreferrer"
-              aria-label="Open project GitHub repository"
+              className="group flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-1.5 text-sm font-medium text-slate-600 shadow-sm transition-all hover:bg-white hover:text-slate-900 hover:shadow-md hover:border-slate-300"
             >
-              <Github className="size-4" />
+              <Github className="size-4 text-slate-500 group-hover:text-slate-900 transition-colors" />
+              <span>Star on GitHub</span>
             </a>
-          </Button>
-        </div>
-        <div className="max-w-2xl mx-auto px-4 text-center">
+          </div>
           <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 mb-6 drop-shadow-sm">
             Who Starred My Repo?
           </h1>
           <p className="text-lg md:text-xl text-slate-500 mb-10 max-w-lg mx-auto leading-relaxed font-light">
-            Reveal the hidden influencers among your stargazers.
+            Reveal the hidden influencers among your stargazers
           </p>
 
           <div className="relative max-w-lg mx-auto group z-10">
