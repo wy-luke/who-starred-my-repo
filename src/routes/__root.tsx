@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
-import { Analytics } from "@vercel/analytics/react";
+import { inject } from "@vercel/analytics";
 import type { ReactNode } from "react";
 import { useEffect, useState } from "react";
 import { NotFound } from "@/components/404";
@@ -16,6 +16,8 @@ type DevtoolsModules = {
   ReactQueryDevtoolsPanel: typeof import("@tanstack/react-query-devtools").ReactQueryDevtoolsPanel;
   TanStackRouterDevtoolsPanel: typeof import("@tanstack/react-router-devtools").TanStackRouterDevtoolsPanel;
 };
+
+inject();
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
@@ -113,7 +115,6 @@ function RootDocument({ children }: { children: ReactNode }) {
         {children}
         <Devtools />
         <Scripts />
-        <Analytics />
       </body>
     </html>
   );
