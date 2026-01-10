@@ -2,7 +2,6 @@ import { createServerFn } from "@tanstack/react-start";
 import axios from "axios";
 import { z } from "zod";
 import { env } from "@/env";
-import { generateStargazersMock } from "@/mock/mock.stargazers";
 import type { Stargazer } from "@/types";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
@@ -99,7 +98,8 @@ async function fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<F
   const { repo, limit, offset } = parsedParams;
   const [owner, name] = repo.split("/");
 
-  if (env.VITE_USE_MOCK) {
+  if (import.meta.env.DEV && env.VITE_USE_MOCK) {
+    const { generateStargazersMock } = await import("@/mock/mock.stargazers");
     console.log(`Fetching stargazers for ${repo}, return mock data`);
     await new Promise((resolve) => setTimeout(resolve, 1000));
     return { data: generateStargazersMock(undefined, env.VITE_MOCK_SEED), nextPageParam: null };
