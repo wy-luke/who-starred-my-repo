@@ -86,7 +86,7 @@ export const repoSchema = z
 
 const fetchRepoStargazersParamsSchema = z.object({
   repo: repoSchema,
-  limit: z.number().optional().default(100),
+  limit: z.number().default(100).optional(),
   offset: z.string().nullable().optional(),
 });
 
