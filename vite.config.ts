@@ -15,8 +15,9 @@ export default defineConfig({
     open: true,
   },
   esbuild: {
-    drop: ["console", "debugger"],
+    drop: process.env.NODE_ENV === "production" ? ["console", "debugger"] : [],
   },
+
   plugins: [
     ...(isTest ? [] : [nitro()]),
     devtools(),
