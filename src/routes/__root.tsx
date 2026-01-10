@@ -1,9 +1,7 @@
-import { TanStackDevtools } from "@tanstack/react-devtools";
 import type { QueryClient } from "@tanstack/react-query";
-import { ReactQueryDevtoolsPanel } from "@tanstack/react-query-devtools";
 import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
-import { TanStackRouterDevtoolsPanel } from "@tanstack/react-router-devtools";
-import { useEffect } from "react";
+import type { ReactNode } from "react";
+import { useEffect, useState } from "react";
 import { NotFound } from "@/components/404";
 import appCss from "../styles.css?url";
 import reportWebVitals from "../utils/reportWebVitals";
@@ -11,6 +9,12 @@ import reportWebVitals from "../utils/reportWebVitals";
 interface MyRouterContext {
   queryClient: QueryClient;
 }
+
+type DevtoolsModules = {
+  TanStackDevtools: typeof import("@tanstack/react-devtools").TanStackDevtools;
+  ReactQueryDevtoolsPanel: typeof import("@tanstack/react-query-devtools").ReactQueryDevtoolsPanel;
+  TanStackRouterDevtoolsPanel: typeof import("@tanstack/react-router-devtools").TanStackRouterDevtoolsPanel;
+};
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
@@ -47,7 +51,54 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   notFoundComponent: NotFound,
 });
 
-function RootDocument({ children }: { children: React.ReactNode }) {
+function Devtools() {
+  const [components, setComponents] = useState<DevtoolsModules | null>(null);
+
+  useEffect(() => {
+    if (!import.meta.env.DEV) return;
+
+    let cancelled = false;
+
+    (async () => {
+      const [{ TanStackDevtools }, { ReactQueryDevtoolsPanel }, { TanStackRouterDevtoolsPanel }] = await Promise.all([
+        import("@tanstack/react-devtools"),
+        import("@tanstack/react-query-devtools"),
+        import("@tanstack/react-router-devtools"),
+      ]);
+
+      if (cancelled) return;
+      setComponents({ TanStackDevtools, ReactQueryDevtoolsPanel, TanStackRouterDevtoolsPanel });
+    })();
+
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+
+  if (!import.meta.env.DEV || !components) return null;
+
+  const { TanStackDevtools, ReactQueryDevtoolsPanel, TanStackRouterDevtoolsPanel } = components;
+
+  return (
+    <TanStackDevtools
+      config={{
+        position: "bottom-right",
+      }}
+      plugins={[
+        {
+          name: "Tanstack Router",
+          render: <TanStackRouterDevtoolsPanel />,
+        },
+        {
+          name: "Tanstack Query",
+          render: <ReactQueryDevtoolsPanel />,
+        },
+      ]}
+    />
+  );
+}
+
+function RootDocument({ children }: { children: ReactNode }) {
   useEffect(() => {
     reportWebVitals(console.log);
   }, []);
@@ -59,21 +110,7 @@ function RootDocument({ children }: { children: React.ReactNode }) {
       </head>
       <body>
         {children}
-        <TanStackDevtools
-          config={{
-            position: "bottom-right",
-          }}
-          plugins={[
-            {
-              name: "Tanstack Router",
-              render: <TanStackRouterDevtoolsPanel />,
-            },
-            {
-              name: "Tanstack Query",
-              render: <ReactQueryDevtoolsPanel />,
-            },
-          ]}
-        />
+        <Devtools />
         <Scripts />
       </body>
     </html>
