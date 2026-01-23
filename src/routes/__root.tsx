@@ -2,22 +2,19 @@ import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
 import { inject } from "@vercel/analytics";
 import type { ReactNode } from "react";
-import { useEffect, useState } from "react";
+import { useEffect } from "react";
+import { ErrorBoundary } from "react-error-boundary";
 import { NotFound } from "@/components/404";
+import { Devtools } from "@/components/devtools";
+import { ErrorFallback } from "@/components/error-fallback";
 import appCss from "../styles.css?url";
 import reportWebVitals from "../utils/reportWebVitals";
+
+inject();
 
 interface MyRouterContext {
   queryClient: QueryClient;
 }
-
-type DevtoolsModules = {
-  TanStackDevtools: typeof import("@tanstack/react-devtools").TanStackDevtools;
-  ReactQueryDevtoolsPanel: typeof import("@tanstack/react-query-devtools").ReactQueryDevtoolsPanel;
-  TanStackRouterDevtoolsPanel: typeof import("@tanstack/react-router-devtools").TanStackRouterDevtoolsPanel;
-};
-
-inject();
 
 export const Route = createRootRouteWithContext<MyRouterContext>()({
   head: () => ({
@@ -54,53 +51,6 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   notFoundComponent: NotFound,
 });
 
-function Devtools() {
-  const [components, setComponents] = useState<DevtoolsModules | null>(null);
-
-  useEffect(() => {
-    if (!import.meta.env.DEV) return;
-
-    let cancelled = false;
-
-    (async () => {
-      const [{ TanStackDevtools }, { ReactQueryDevtoolsPanel }, { TanStackRouterDevtoolsPanel }] = await Promise.all([
-        import("@tanstack/react-devtools"),
-        import("@tanstack/react-query-devtools"),
-        import("@tanstack/react-router-devtools"),
-      ]);
-
-      if (cancelled) return;
-      setComponents({ TanStackDevtools, ReactQueryDevtoolsPanel, TanStackRouterDevtoolsPanel });
-    })();
-
-    return () => {
-      cancelled = true;
-    };
-  }, []);
-
-  if (!import.meta.env.DEV || !components) return null;
-
-  const { TanStackDevtools, ReactQueryDevtoolsPanel, TanStackRouterDevtoolsPanel } = components;
-
-  return (
-    <TanStackDevtools
-      config={{
-        position: "bottom-right",
-      }}
-      plugins={[
-        {
-          name: "Tanstack Router",
-          render: <TanStackRouterDevtoolsPanel />,
-        },
-        {
-          name: "Tanstack Query",
-          render: <ReactQueryDevtoolsPanel />,
-        },
-      ]}
-    />
-  );
-}
-
 function RootDocument({ children }: { children: ReactNode }) {
   useEffect(() => {
     reportWebVitals(console.log);
@@ -112,7 +62,7 @@ function RootDocument({ children }: { children: ReactNode }) {
         <HeadContent />
       </head>
       <body>
-        {children}
+        <ErrorBoundary FallbackComponent={ErrorFallback}>{children}</ErrorBoundary>
         <Devtools />
         <Scripts />
       </body>

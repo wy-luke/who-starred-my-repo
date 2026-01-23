@@ -3,13 +3,9 @@ import axios from "axios";
 import { z } from "zod";
 import { env } from "@/env";
 import type { Stargazer } from "@/types";
+import type { GraphQLResponse, RepoStargazersData } from "@/types/graphql";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
-
-type GraphQLResponse<T> = {
-  data?: T | null;
-  errors?: Array<{ message?: string }>;
-};
 
 const STARGAZERS_QUERY = /* GraphQL */ `
   query RepoStargazers($owner: String!, $name: String!, $first: Int!, $after: String) {
@@ -47,32 +43,6 @@ const STARGAZERS_QUERY = /* GraphQL */ `
     }
   }
 `;
-
-type RepoStargazersData = {
-  repository: {
-    stargazers: {
-      pageInfo: { endCursor: string | null; hasNextPage: boolean };
-      edges: Array<{
-        starredAt: string;
-        node: {
-          login: string;
-          name: string | null;
-          avatarUrl: string;
-          followers: {
-            totalCount: number;
-          };
-          repositories: {
-            totalCount: number;
-            nodes: Array<{
-              stargazerCount: number;
-              owner: { login: string };
-            }>;
-          };
-        };
-      }>;
-    };
-  } | null;
-};
 
 export type FetchRepoStargazersResponse = {
   data: Stargazer[];
