@@ -92,7 +92,7 @@ const fetchRepoStargazersParamsSchema = z.object({
 
 type FetchRepoStargazersParams = z.infer<typeof fetchRepoStargazersParamsSchema>;
 
-async function fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<FetchRepoStargazersResponse> {
+async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<FetchRepoStargazersResponse> {
   const parsedParams = fetchRepoStargazersParamsSchema.parse(params);
 
   const { repo, limit, offset } = parsedParams;
@@ -173,31 +173,12 @@ async function fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<F
   return { data: transformed, nextPageParam: next };
 }
 
-const fetchAllRepoStargazersParamsSchema = z.object({
-  repo: repoSchema,
-  countPerFetch: z.number().int().min(1).max(100).optional().default(50),
-  timeout: z.number().int().min(100).optional().default(100),
-});
-
 /**
- * Fetch all stargazers for a repo.
+ * Fetch a single page of stargazers for a repo.
+ * Use with useInfiniteQuery for progressive loading.
  */
-export const fetchAllRepoStargazers = createServerFn({ method: "POST" })
-  .inputValidator(fetchAllRepoStargazersParamsSchema)
-  .handler(async ({ data }): Promise<Stargazer[]> => {
-    const { repo, countPerFetch, timeout } = data;
-
-    let offset: string | null = null;
-    const all: Stargazer[] = [];
-
-    while (true) {
-      const res = await fetchRepoStargazers({ repo, limit: countPerFetch, offset });
-      all.push(...res.data);
-      offset = res.nextPageParam;
-      if (!offset) break;
-      // 避免触发 GitHub API 速率限制
-      await new Promise((resolve) => setTimeout(resolve, timeout));
-    }
-
-    return all;
+export const fetchRepoStargazers = createServerFn({ method: "POST" })
+  .inputValidator(fetchRepoStargazersParamsSchema)
+  .handler(async ({ data }): Promise<FetchRepoStargazersResponse> => {
+    return _fetchRepoStargazers(data);
   });

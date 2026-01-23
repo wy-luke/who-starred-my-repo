@@ -1,9 +1,9 @@
-import { type DefaultError, type QueryClient, type UseQueryOptions, useQuery } from "@tanstack/react-query";
+import { type DefaultError, type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { ArrowDownUp, Info, Search, X } from "lucide-react";
-import { startTransition, useEffect, useMemo, useState } from "react";
+import { startTransition, useEffect, useMemo, useRef, useState } from "react";
 import { z } from "zod";
-import { fetchAllRepoStargazers, repoSchema } from "@/api/graphql";
+import { type FetchRepoStargazersResponse, fetchRepoStargazers, repoSchema } from "@/api/graphql";
 import { Github } from "@/components/icons/github";
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
@@ -35,15 +35,8 @@ const SORT_LABELS: Record<SortKey, string> = {
   repos: "Repos Count",
 };
 
-const stargazersQueryOptions = (repo: string) =>
-  ({
-    queryKey: ["stargazers", repo] as const,
-    queryFn: () => fetchAllRepoStargazers({ data: { repo } }),
-    staleTime: 5 * 60 * 1000,
-    gcTime: 30 * 60 * 1000,
-    refetchOnWindowFocus: false,
-    retry: 1,
-  }) satisfies UseQueryOptions<Stargazer[]>;
+const ITEMS_PER_PAGE = 50;
+const AUTO_FETCH_DELAY = 150;
 
 export const Route = createFileRoute("/")({
   validateSearch: (search: Record<string, unknown>) => {
@@ -63,12 +56,6 @@ export const Route = createFileRoute("/")({
 
     return result;
   },
-  loaderDeps: ({ search }: { search: { repo?: string } }) => ({ repo: search.repo ?? "" }),
-  loader: ({ context, deps }: { context: { queryClient: QueryClient }; deps: { repo: string } }) => {
-    const repo = deps.repo;
-    if (!repo) return;
-    void context.queryClient.prefetchQuery(stargazersQueryOptions(repo));
-  },
   component: App,
 });
 
@@ -83,27 +70,53 @@ function App() {
 
   const normalizedInput = useMemo(() => input.trim(), [input]);
 
-  const {
-    data: stargazers = [],
-    error,
-    isError,
-    isFetching,
-    fetchStatus,
-  } = useQuery<Stargazer[], DefaultError, StargazerWithInfluence[]>({
-    ...stargazersQueryOptions(repo),
-    enabled: !!repo,
-    select: (d) => d.map((s) => ({ ...s, influence: computeInfluenceScore(s) })),
-  });
+  const { data, error, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, fetchStatus } =
+    useInfiniteQuery<
+      FetchRepoStargazersResponse,
+      DefaultError,
+      InfiniteData<FetchRepoStargazersResponse>,
+      readonly [string, string],
+      string | null
+    >({
+      queryKey: ["stargazers", repo],
+      queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: ITEMS_PER_PAGE, offset: pageParam } }),
+      initialPageParam: null,
+      getNextPageParam: (lastPage) => lastPage.nextPageParam,
+      staleTime: 5 * 60 * 1000,
+      gcTime: 30 * 60 * 1000,
+      refetchOnWindowFocus: false,
+      retry: 1,
+      enabled: !!repo,
+    });
+
+  // Flatten pages into a single array and compute influence scores
+  const stargazers = useMemo<StargazerWithInfluence[]>(() => {
+    if (!data?.pages) return [];
+    const allData: Stargazer[] = data.pages.flatMap((page) => page.data);
+    return allData.map((s) => ({ ...s, influence: computeInfluenceScore(s) }));
+  }, [data?.pages]);
+
+  // Auto-fetch remaining pages in background
+  const autoFetchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  useEffect(() => {
+    if (hasNextPage && !isFetchingNextPage && repo) {
+      autoFetchRef.current = setTimeout(() => {
+        fetchNextPage();
+      }, AUTO_FETCH_DELAY);
+    }
+    return () => {
+      if (autoFetchRef.current) {
+        clearTimeout(autoFetchRef.current);
+      }
+    };
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, repo]);
 
   const isBusy = fetchStatus === "fetching" || isFetching;
+  const isLoadingMore = isFetchingNextPage;
 
   const sortedStargazers = useMemo(() => {
     const list = [...stargazers];
-
-    list.sort((a, b) => {
-      return compareStargazer(a, b, sort, dir);
-    });
-
+    list.sort((a, b) => compareStargazer(a, b, sort, dir));
     return list;
   }, [stargazers, sort, dir]);
 
@@ -114,7 +127,6 @@ function App() {
 
   const INITIAL_VISIBLE = 120;
   const PAGE_SIZE = 120;
-  // Avoid rendering too many cards at once for better performance on large lists
   const [visibleCount, setVisibleCount] = useState(INITIAL_VISIBLE);
   useEffect(() => {
     if (!repo) return;
@@ -229,7 +241,7 @@ function App() {
                 disabled={!parsedRepo.success || isBusy}
                 className="h-10 px-5 rounded-xl font-bold shadow-sm transition-all bg-slate-900 hover:bg-slate-800 text-white"
               >
-                {isBusy ? <Spinner className="mr-2" /> : null}
+                {isBusy && !hasResults ? <Spinner className="mr-2" /> : null}
                 Analyze
               </Button>
             </div>
@@ -276,12 +288,19 @@ function App() {
               {isPaginated && (
                 <span className="text-slate-400 border-l border-slate-300 pl-3">Showing top {shownCount}</span>
               )}
-              {isBusy ? (
-                <div className="flex items-center gap-1 text-[11px] text-slate-400">
+              {isLoadingMore ? (
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 border-l border-slate-300 pl-3">
                   <Spinner className="size-3" />
-                  <span>Updating...</span>
+                  <span>Loading more...</span>
                 </div>
-              ) : null}
+              ) : hasNextPage ? (
+                <div className="flex items-center gap-1.5 text-[11px] text-slate-400 border-l border-slate-300 pl-3">
+                  <Spinner className="size-3" />
+                  <span>Fetching all stargazers...</span>
+                </div>
+              ) : (
+                <span className="text-[11px] text-green-500 border-l border-slate-300 pl-3">✓ All loaded</span>
+              )}
             </div>
 
             <div className="flex items-center gap-3 w-full sm:w-auto">
@@ -308,7 +327,7 @@ function App() {
               </div>
               <Select value={sort} onValueChange={(v) => handleSortKeyChange(sortKeySchema.parse(v))}>
                 <SelectTrigger
-                  disabled={isBusy}
+                  disabled={isBusy && !hasResults}
                   className="w-full sm:w-48 bg-white border-slate-200 focus:ring-slate-200 h-10 rounded-xl font-medium text-slate-700 shadow-sm"
                 >
                   <SelectValue />
@@ -327,7 +346,7 @@ function App() {
                 variant="outline"
                 size="icon"
                 onClick={toggleSortDir}
-                disabled={isBusy}
+                disabled={isBusy && !hasResults}
                 className="size-10 rounded-xl border-slate-200 hover:bg-slate-50 hover:text-slate-900 shadow-sm"
                 title={dir === "asc" ? "Ascending" : "Descending"}
               >
@@ -356,7 +375,7 @@ function App() {
                 type="button"
                 variant="outline"
                 onClick={() => setVisibleCount((c) => c + PAGE_SIZE)}
-                disabled={isBusy}
+                disabled={isBusy && !hasResults}
                 className="h-12 px-8 rounded-full border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 shadow-sm text-base font-semibold transition-all hover:shadow-md hover:-translate-y-1 bg-white"
               >
                 Load more stargazers
