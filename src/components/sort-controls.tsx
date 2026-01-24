@@ -1,13 +1,11 @@
-import { ArrowDownUp, Info } from "lucide-react";
-import { z } from "zod";
+import { ArrowDownUp, Info, Telescope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
-import { SORT_KEYS, type SortKey, type SortOrder } from "@/types";
+import { sortKeySchema } from "@/schemas";
+import type { SortKey, SortOrder } from "@/types";
 import { fmtNum } from "@/utils/helper";
-
-const sortKeySchema = z.enum(SORT_KEYS);
 
 const SORT_LABELS: Record<SortKey, string> = {
   influence: "Influence Score",
@@ -20,6 +18,7 @@ const SORT_LABELS: Record<SortKey, string> = {
 export type SortControlsProps = {
   sort: SortKey;
   dir: SortOrder;
+  deep: boolean;
   totalCount: number;
   shownCount: number;
   isPaginated: boolean;
@@ -34,6 +33,7 @@ export type SortControlsProps = {
 export function SortControls({
   sort,
   dir,
+  deep,
   totalCount,
   shownCount,
   isPaginated,
@@ -63,6 +63,19 @@ export function SortControls({
           </div>
         ) : (
           <span className="text-[11px] text-green-500 border-l border-slate-300 pl-3">✓ All loaded</span>
+        )}
+        {deep && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <span className="inline-flex items-center gap-1 text-[10px] font-semibold uppercase tracking-wide px-2 py-1 rounded-md bg-indigo-100 text-indigo-600 border-l border-slate-300 ml-1 cursor-help">
+                <Telescope className="size-3" />
+                Deep Analysis
+              </span>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="text-xs">
+              Fetches star counts for each user's repositories
+            </TooltipContent>
+          </Tooltip>
         )}
       </div>
 

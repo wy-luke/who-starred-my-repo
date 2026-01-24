@@ -82,7 +82,7 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
             </header>
 
             <section aria-label="User statistics">
-              <dl className="grid grid-cols-3 gap-1.5">
+              <dl className={`grid gap-1.5 ${s.starsCount !== undefined ? "grid-cols-3" : "grid-cols-2"}`}>
                 <Metric
                   icon={<Users />}
                   value={fmtNum(s.followersCount)}
@@ -95,12 +95,14 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
                   label="Repos"
                   fullLabel={`${s.publicReposCount} Repositories`}
                 />
-                <Metric
-                  icon={<Star />}
-                  value={fmtNum(s.starsCount)}
-                  label="Stars"
-                  fullLabel={`${s.starsCount} Stars`}
-                />
+                {s.starsCount !== undefined && (
+                  <Metric
+                    icon={<Star />}
+                    value={fmtNum(s.starsCount)}
+                    label="Stars"
+                    fullLabel={`${s.starsCount} Stars`}
+                  />
+                )}
               </dl>
             </section>
           </div>

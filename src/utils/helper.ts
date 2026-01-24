@@ -1,7 +1,7 @@
 import type { SortKey, SortOrder, StargazerWithInfluence } from "@/types";
 
 /**
- * 将数字格式化为「紧凑记法」（如 1.2K / 3.4M），最多保留 1 位小数
+ * Format a number into compact notation (e.g. 1.2K / 3.4M), with at most 1 decimal place
  */
 export function fmtNum(n?: number) {
   if (typeof n !== "number" || !Number.isFinite(n)) return "-";
@@ -27,16 +27,18 @@ export function compareStargazer(
   order: SortOrder,
 ) {
   const key = SORT_KEY_MAP[sortKey];
-  const valA = a[key];
-  const valB = b[key];
 
-  // 主要排序逻辑
+  // Handle optional fields (starsCount may be undefined in normal mode)
+  const valA = a[key] ?? 0;
+  const valB = b[key] ?? 0;
+
+  // main sort logic
   if (valA !== valB) {
     const result = valA > valB ? 1 : -1;
     return order === "asc" ? result : -result;
   }
 
-  // 如果主要排序字段相同，则按登录名（字母序）作为次要排序
+  // if values are equal, sort by login name
   if (a.login === b.login) return 0;
   return a.login > b.login ? 1 : -1;
 }

@@ -1,19 +1,16 @@
 import { createFileRoute } from "@tanstack/react-router";
 import { startTransition, useEffect, useState } from "react";
 import { z } from "zod";
-import { repoSchema } from "@/api/graphql";
 import { Github } from "@/components/icons/github";
 import { SearchForm } from "@/components/search-form";
 import { SortControls } from "@/components/sort-controls";
 import { StargazersGrid } from "@/components/stargazers-grid";
 import { Spinner } from "@/components/ui/spinner";
 import { useStargazers } from "@/hooks/use-stargazers";
-import { SORT_KEYS, SORT_ORDERS, type SortKey, type SortOrder } from "@/types";
+import { repoSchema, sortDirSchema, sortKeySchema } from "@/schemas";
+import type { SortKey, SortOrder } from "@/types";
 
-type SearchParams = { repo?: string; sort?: SortKey; dir?: SortOrder };
-
-const sortKeySchema = z.enum(SORT_KEYS);
-const sortDirSchema = z.enum(SORT_ORDERS);
+type SearchParams = { repo?: string; sort?: SortKey; dir?: SortOrder; deep?: boolean };
 
 const INITIAL_VISIBLE = 120;
 const PAGE_SIZE = 120;
@@ -34,13 +31,16 @@ export const Route = createFileRoute("/")({
     const dirParsed = sortDirSchema.optional().safeParse(search.dir);
     if (dirParsed.success && dirParsed.data) result.dir = dirParsed.data;
 
+    const deepParsed = z.boolean().optional().safeParse(search.deep);
+    if (deepParsed.success && deepParsed.data) result.deep = deepParsed.data;
+
     return result;
   },
   component: App,
 });
 
 function App() {
-  const { repo = "", sort = "influence", dir = "desc" } = Route.useSearch();
+  const { repo = "", sort = "influence", dir = "desc", deep = false } = Route.useSearch();
   const navigate = Route.useNavigate();
 
   const [input, setInput] = useState(repo);
@@ -52,6 +52,7 @@ function App() {
     repo,
     sort,
     dir,
+    deepMode: deep,
   });
 
   const hasRepo = !!repo;
@@ -136,6 +137,17 @@ function App() {
             onClear={handleClear}
             isBusy={isBusy}
             hasResults={hasResults}
+            deepMode={deep}
+            onDeepModeChange={(checked) => {
+              startTransition(() => {
+                navigate({
+                  search: (prev: SearchParams) => ({
+                    ...prev,
+                    deep: checked,
+                  }),
+                });
+              });
+            }}
           />
 
           {isError ? (
@@ -168,6 +180,7 @@ function App() {
           <SortControls
             sort={sort}
             dir={dir}
+            deep={deep}
             totalCount={totalCount}
             shownCount={shownCount}
             isPaginated={isPaginated}

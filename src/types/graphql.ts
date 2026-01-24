@@ -2,12 +2,19 @@
  * GraphQL response and type definitions for GitHub API
  */
 
+import type { Stargazer } from "@/types";
+
+export type FetchRepoStargazersResponse = {
+  data: Stargazer[];
+  nextPageParam: string | null;
+};
+
 export type GraphQLResponse<T> = {
   data?: T | null;
   errors?: Array<{ message?: string }>;
 };
 
-export type RepoStargazersData = {
+export type RepoStargazersDataNormal<T = undefined> = {
   repository: {
     stargazers: {
       pageInfo: { endCursor: string | null; hasNextPage: boolean };
@@ -20,15 +27,18 @@ export type RepoStargazersData = {
           followers: {
             totalCount: number;
           };
-          repositories: {
-            totalCount: number;
-            nodes: Array<{
-              stargazerCount: number;
-              owner: { login: string };
-            }>;
-          };
+          repositories: T extends undefined ? { totalCount: number } : { totalCount: number; nodes: T };
         };
       }>;
     };
   } | null;
 };
+
+export type RepoStargazersDataDeep = RepoStargazersDataNormal<
+  Array<{
+    stargazerCount: number;
+    owner: { login: string };
+  }>
+>;
+
+export type RepoStargazersData = RepoStargazersDataDeep | RepoStargazersDataNormal;

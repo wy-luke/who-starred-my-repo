@@ -1,29 +1,60 @@
 import { createServerFn } from "@tanstack/react-start";
 import axios from "axios";
-import { z } from "zod";
 import { env } from "@/env";
+import { type FetchRepoStargazersParams, fetchRepoStargazersParamsSchema } from "@/schemas";
 import type { Stargazer } from "@/types";
-import type { GraphQLResponse, RepoStargazersData } from "@/types/graphql";
+import type { FetchRepoStargazersResponse, GraphQLResponse, RepoStargazersData } from "@/types/graphql";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
 
-const STARGAZERS_QUERY = /* GraphQL */ `
-  query RepoStargazers($owner: String!, $name: String!, $first: Int!, $after: String) {
+const STARGAZER_FRAGMENTS = /* GraphQL */ `
+  fragment PageInfoFields on PageInfo {
+    endCursor
+    hasNextPage
+  }
+
+  fragment StargazerBaseFields on User {
+    login
+    name
+    avatarUrl(size: 80)
+    followers {
+      totalCount
+    }
+  }
+`;
+
+/** Normal mode: fast query, no repository nodes */
+const STARGAZERS_QUERY_NORMAL = /* GraphQL */ `
+  ${STARGAZER_FRAGMENTS}
+  query RepoStargazersNormal($owner: String!, $name: String!, $first: Int!, $after: String) {
     repository(owner: $owner, name: $name) {
       stargazers(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
-        pageInfo {
-          endCursor
-          hasNextPage
-        }
+        pageInfo { ...PageInfoFields }
         edges {
           starredAt
           node {
-            login
-            name
-            avatarUrl(size: 80)
-            followers{
+            ...StargazerBaseFields
+            repositories(privacy: PUBLIC, isFork: false, ownerAffiliations: [OWNER, COLLABORATOR]) {
               totalCount
             }
+          }
+        }
+      }
+    }
+  }
+`;
+
+/** Deep mode: full query with repository star counts */
+const STARGAZERS_QUERY_DEEP = /* GraphQL */ `
+  ${STARGAZER_FRAGMENTS}
+  query RepoStargazersDeep($owner: String!, $name: String!, $first: Int!, $after: String) {
+    repository(owner: $owner, name: $name) {
+      stargazers(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
+        pageInfo { ...PageInfoFields }
+        edges {
+          starredAt
+          node {
+            ...StargazerBaseFields
             repositories(
               privacy: PUBLIC
               isFork: false
@@ -44,28 +75,10 @@ const STARGAZERS_QUERY = /* GraphQL */ `
   }
 `;
 
-export type FetchRepoStargazersResponse = {
-  data: Stargazer[];
-  nextPageParam: string | null;
-};
-
-export const repoSchema = z
-  .string()
-  .trim()
-  .regex(/^[A-Za-z0-9_.-]+\/[A-Za-z0-9_.-]+$/, "Please input a valid repo name (e.g. facebook/react)");
-
-const fetchRepoStargazersParamsSchema = z.object({
-  repo: repoSchema,
-  limit: z.number().default(100).optional(),
-  offset: z.string().nullable().optional(),
-});
-
-type FetchRepoStargazersParams = z.infer<typeof fetchRepoStargazersParamsSchema>;
-
 async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<FetchRepoStargazersResponse> {
   const parsedParams = fetchRepoStargazersParamsSchema.parse(params);
 
-  const { repo, limit, offset } = parsedParams;
+  const { repo, limit, offset, deepMode = false } = parsedParams;
   const [owner, name] = repo.split("/");
 
   if (import.meta.env.DEV && env.VITE_USE_MOCK) {
@@ -82,13 +95,16 @@ async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<
     console.warn("GITHUB_TOKEN is not set, requests may be rate-limited");
   }
 
+  const query = deepMode ? STARGAZERS_QUERY_DEEP : STARGAZERS_QUERY_NORMAL;
+  const operationName = deepMode ? "RepoStargazersDeep" : "RepoStargazersNormal";
+
   let payload: GraphQLResponse<RepoStargazersData>;
   try {
     const res = await axios.post<GraphQLResponse<RepoStargazersData>>(
       GITHUB_GRAPHQL_URL,
       {
-        operationName: "RepoStargazers",
-        query: STARGAZERS_QUERY,
+        operationName,
+        query,
         variables: { owner, name, first: limit, after: offset },
       },
       { headers, timeout: 15000 },
@@ -115,27 +131,33 @@ async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<
 
   const transformed: Stargazer[] = edges.map((edge) => {
     const u = edge.node;
-    const repos = u.repositories?.nodes ?? [];
 
-    let ownerStars = 0;
-    let collabStars = 0;
-    for (const r of repos) {
-      const count = r.stargazerCount ?? 0;
-      if (r.owner?.login === u.login) ownerStars += count;
-      else collabStars += count;
-    }
-
-    return {
+    // Base stargazer data (available in both modes)
+    const base: Stargazer = {
       login: u.login,
       name: u.name ?? u.login,
       avatarUrl: u.avatarUrl,
       starredAt: edge.starredAt,
       followersCount: u.followers.totalCount,
-      starsCount: ownerStars + collabStars,
-      ownerStarsCount: ownerStars,
-      collabStarsCount: collabStars,
       publicReposCount: u.repositories?.totalCount ?? 0,
-    } satisfies Stargazer;
+    };
+
+    // Deep mode: calculate star counts from repository nodes
+    if (deepMode && "nodes" in u.repositories) {
+      const repos = u.repositories.nodes ?? [];
+      let ownerStars = 0;
+      let collabStars = 0;
+      for (const r of repos) {
+        const count = r.stargazerCount ?? 0;
+        if (r.owner?.login === u.login) ownerStars += count;
+        else collabStars += count;
+      }
+      base.starsCount = ownerStars + collabStars;
+      base.ownerStarsCount = ownerStars;
+      base.collabStarsCount = collabStars;
+    }
+
+    return base;
   });
 
   const pageInfo = resData.repository.stargazers.pageInfo;

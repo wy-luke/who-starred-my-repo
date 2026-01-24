@@ -1,9 +1,11 @@
-import { Search, X } from "lucide-react";
+import { Search, Telescope, X } from "lucide-react";
 import { useMemo } from "react";
-import { repoSchema } from "@/api/graphql";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
+import { Switch } from "@/components/ui/switch";
+import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { repoSchema } from "@/schemas";
 
 export type SearchFormProps = {
   input: string;
@@ -12,9 +14,20 @@ export type SearchFormProps = {
   onClear: () => void;
   isBusy: boolean;
   hasResults: boolean;
+  deepMode: boolean;
+  onDeepModeChange: (value: boolean) => void;
 };
 
-export function SearchForm({ input, onInputChange, onAnalyze, onClear, isBusy, hasResults }: SearchFormProps) {
+export function SearchForm({
+  input,
+  onInputChange,
+  onAnalyze,
+  onClear,
+  isBusy,
+  hasResults,
+  deepMode,
+  onDeepModeChange,
+}: SearchFormProps) {
   const normalizedInput = useMemo(() => input.trim(), [input]);
   const parsedRepo = useMemo(() => repoSchema.safeParse(normalizedInput), [normalizedInput]);
   const showValidationError = normalizedInput.length > 0 && !parsedRepo.success;
@@ -66,6 +79,41 @@ export function SearchForm({ input, onInputChange, onAnalyze, onClear, isBusy, h
             Analyze
           </Button>
         </div>
+      </div>
+
+      <div className="mt-5 max-w-lg mx-auto">
+        <Tooltip>
+          <TooltipTrigger asChild>
+            <label className="inline-flex items-center gap-3 cursor-pointer select-none group">
+              <Switch checked={deepMode} onCheckedChange={onDeepModeChange} disabled={isBusy} />
+              <div className="flex items-center gap-1.5">
+                <Telescope
+                  className={`size-4 transition-colors ${deepMode ? "text-indigo-500" : "text-slate-400 group-hover:text-slate-500"}`}
+                />
+                <span
+                  className={`text-sm font-medium transition-colors ${deepMode ? "text-slate-700" : "text-slate-500 group-hover:text-slate-600"}`}
+                >
+                  Deep Analysis
+                </span>
+                {deepMode && (
+                  <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-600">
+                    ON
+                  </span>
+                )}
+              </div>
+            </label>
+          </TooltipTrigger>
+          <TooltipContent side="bottom" className="p-3 max-w-64">
+            <div className="space-y-1.5">
+              <p className="font-semibold text-xs text-white">{deepMode ? "Deep Analysis Mode" : "Normal Mode"}</p>
+              <p className="text-[11px] text-slate-400">
+                {deepMode
+                  ? "Fetches star counts for each user's repositories. More accurate data, but slower due to higher query volume."
+                  : "Fetches follower and repository counts only (no star counts). Fast and lightweight."}
+              </p>
+            </div>
+          </TooltipContent>
+        </Tooltip>
       </div>
 
       {showValidationError ? (

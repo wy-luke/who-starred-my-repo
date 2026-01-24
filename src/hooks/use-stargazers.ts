@@ -1,17 +1,21 @@
 import { type DefaultError, type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
-import { type FetchRepoStargazersResponse, fetchRepoStargazers } from "@/api/graphql";
+import { fetchRepoStargazers } from "@/api/graphql";
 import type { SortKey, SortOrder, Stargazer, StargazerWithInfluence } from "@/types";
+import type { FetchRepoStargazersResponse } from "@/types/graphql";
 import { compareStargazer } from "@/utils/helper";
 import { computeInfluenceScore } from "@/utils/influence";
 
-const ITEMS_PER_PAGE = 50;
+const ITEMS_PER_PAGE_NORMAL = 50;
+const ITEMS_PER_PAGE_DEEP = 100;
 const AUTO_FETCH_DELAY = 150;
 
 export type UseStargazersOptions = {
   repo: string;
   sort: SortKey;
   dir: SortOrder;
+  /** If true, fetch full repository star data (slower but more detailed) */
+  deepMode?: boolean;
 };
 
 export type UseStargazersReturn = {
@@ -24,17 +28,18 @@ export type UseStargazersReturn = {
   hasNextPage: boolean;
 };
 
-export function useStargazers({ repo, sort, dir }: UseStargazersOptions): UseStargazersReturn {
+export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargazersOptions): UseStargazersReturn {
+  const pageSize = deepMode ? ITEMS_PER_PAGE_DEEP : ITEMS_PER_PAGE_NORMAL;
   const { data, error, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, fetchStatus } =
     useInfiniteQuery<
       FetchRepoStargazersResponse,
       DefaultError,
       InfiniteData<FetchRepoStargazersResponse>,
-      readonly [string, string],
+      readonly [string, string, boolean],
       string | null
     >({
-      queryKey: ["stargazers", repo],
-      queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: ITEMS_PER_PAGE, offset: pageParam } }),
+      queryKey: ["stargazers", repo, deepMode],
+      queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: pageSize, offset: pageParam, deepMode } }),
       initialPageParam: null,
       getNextPageParam: (lastPage) => lastPage.nextPageParam,
       staleTime: 5 * 60 * 1000,
