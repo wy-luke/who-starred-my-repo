@@ -34,7 +34,7 @@
     "clsx": "^2.1.1",
     "dayjs": "^1.11.19",
     "lucide-react": "^0.544.0",
-    "nitro": "latest",
+    "nitro": "3.0.1-alpha.2",
     "react": "^19.2.3",
     "react-dom": "^19.2.3",
     "react-error-boundary": "^6.1.0",

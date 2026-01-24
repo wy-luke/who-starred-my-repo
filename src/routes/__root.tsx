@@ -1,6 +1,6 @@
 import type { QueryClient } from "@tanstack/react-query";
 import { createRootRouteWithContext, HeadContent, Scripts } from "@tanstack/react-router";
-import { inject } from "@vercel/analytics";
+import { Analytics } from "@vercel/analytics/react";
 import type { ReactNode } from "react";
 import { useEffect } from "react";
 import { ErrorBoundary } from "react-error-boundary";
@@ -9,8 +9,6 @@ import { Devtools } from "@/components/devtools";
 import { ErrorFallback } from "@/components/error-fallback";
 import appCss from "../styles.css?url";
 import reportWebVitals from "../utils/reportWebVitals";
-
-inject();
 
 interface MyRouterContext {
   queryClient: QueryClient;
@@ -64,6 +62,7 @@ function RootDocument({ children }: { children: ReactNode }) {
       <body>
         <ErrorBoundary FallbackComponent={ErrorFallback}>{children}</ErrorBoundary>
         <Devtools />
+        <Analytics />
         <Scripts />
       </body>
     </html>
