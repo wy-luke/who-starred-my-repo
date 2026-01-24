@@ -56,6 +56,7 @@ export function SearchForm({
           placeholder="e.g. facebook/react"
           aria-label="Repository"
           aria-invalid={showValidationError}
+          autoComplete="off"
         />
         <div className="absolute inset-y-0 right-2 flex items-center gap-1">
           {input.length > 0 && !isBusy && (

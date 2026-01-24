@@ -1,7 +1,8 @@
 import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
-import { startTransition, useEffect, useState } from "react";
+import { startTransition, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
+import { ApiKeyInput, useUserToken } from "@/components/api-key-input";
 import { Github } from "@/components/icons/github";
 import { SearchForm } from "@/components/search-form";
 import { SortControls } from "@/components/sort-controls";
@@ -46,6 +47,8 @@ function App() {
   const queryClient = useQueryClient();
 
   const [input, setInput] = useState(repo);
+  const [userToken, setUserToken] = useUserToken();
+
   useEffect(() => {
     setInput(repo);
   }, [repo]);
@@ -72,7 +75,12 @@ function App() {
     sort,
     dir,
     deepMode: deep,
+    userToken,
   });
+
+  const isRateLimitError = useMemo(() => {
+    return error?.message?.toLowerCase().includes("rate limit") ?? false;
+  }, [error]);
 
   const hasRepo = !!repo;
   const hasResults = stargazers.length > 0;
@@ -171,6 +179,8 @@ function App() {
               });
             }}
           />
+
+          <ApiKeyInput value={userToken} onChange={setUserToken} showRateLimitWarning={isRateLimitError} />
 
           {isError ? (
             <div className="mt-8 p-4 rounded-xl border border-red-100 bg-red-50 text-red-600 text-sm max-w-md mx-auto animate-in zoom-in-95 shadow-sm">

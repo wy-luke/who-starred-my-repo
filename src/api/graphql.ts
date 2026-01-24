@@ -93,7 +93,7 @@ const STARGAZERS_QUERY_DEEP = /* GraphQL */ `
 async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<FetchRepoStargazersResponse> {
   const parsedParams = fetchRepoStargazersParamsSchema.parse(params);
 
-  const { repo, limit, offset, deepMode = false } = parsedParams;
+  const { repo, limit, offset, deepMode = false, userToken } = parsedParams;
   const [owner, name] = repo.split("/");
 
   if (import.meta.env.DEV && env.VITE_USE_MOCK) {
@@ -104,10 +104,11 @@ async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<
   }
 
   const headers: Record<string, string> = {};
-  if (env.GITHUB_TOKEN) {
-    headers.Authorization = `Bearer ${env.GITHUB_TOKEN}`;
+  const token = userToken || env.GITHUB_TOKEN;
+  if (token) {
+    headers.Authorization = `Bearer ${token}`;
   } else {
-    console.warn("GITHUB_TOKEN is not set, requests may be rate-limited");
+    console.warn("No GitHub token provided, requests may be rate-limited");
   }
 
   const query = deepMode ? STARGAZERS_QUERY_DEEP : STARGAZERS_QUERY_NORMAL;

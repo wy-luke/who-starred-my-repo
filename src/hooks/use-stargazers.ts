@@ -22,6 +22,8 @@ export type UseStargazersOptions = {
   dir: SortOrder;
   /** If true, fetch full repository star data (slower but more detailed) */
   deepMode?: boolean;
+  /** User-provided GitHub token */
+  userToken?: string;
 };
 
 export type UseStargazersReturn = {
@@ -37,7 +39,13 @@ export type UseStargazersReturn = {
   isCacheHit: boolean;
 };
 
-export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargazersOptions): UseStargazersReturn {
+export function useStargazers({
+  repo,
+  sort,
+  dir,
+  deepMode = false,
+  userToken,
+}: UseStargazersOptions): UseStargazersReturn {
   const queryClient = useQueryClient();
   const pageSize = deepMode ? ITEMS_PER_PAGE_DEEP : ITEMS_PER_PAGE_NORMAL;
   const {
@@ -58,7 +66,8 @@ export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargaze
     string | null
   >({
     queryKey: ["stargazers", repo, deepMode],
-    queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: pageSize, offset: pageParam, deepMode } }),
+    queryFn: ({ pageParam }) =>
+      fetchRepoStargazers({ data: { repo, limit: pageSize, offset: pageParam, deepMode, userToken } }),
     initialPageParam: null,
     getNextPageParam: (lastPage) => lastPage.nextPageParam,
     staleTime: Infinity, // Avoid refetching existing data

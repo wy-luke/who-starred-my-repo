@@ -15,6 +15,8 @@ export const fetchRepoStargazersParamsSchema = z.object({
   offset: z.string().nullable().optional(),
   /** If true, fetch full repository star data (slower but more detailed) */
   deepMode: z.boolean().default(false).optional(),
+  /** User-provided GitHub token (optional, takes priority over server token) */
+  userToken: z.string().optional(),
 });
 
 export type FetchRepoStargazersParams = z.infer<typeof fetchRepoStargazersParamsSchema>;
