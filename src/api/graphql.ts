@@ -6,6 +6,7 @@ import type { Stargazer } from "@/types";
 import type { FetchRepoStargazersResponse, GraphQLResponse, RateLimitInfo, RepoStargazersData } from "@/types/graphql";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
+const REPO_LIMIT = 3;
 
 const RATE_LIMIT_FRAGMENT = /* GraphQL */ `
   fragment RateLimitFields on Query {
@@ -60,7 +61,7 @@ const STARGAZERS_QUERY_NORMAL = /* GraphQL */ `
 const STARGAZERS_QUERY_DEEP = /* GraphQL */ `
   ${RATE_LIMIT_FRAGMENT}
   ${STARGAZER_FRAGMENTS}
-  query RepoStargazersDeep($owner: String!, $name: String!, $first: Int!, $after: String) {
+  query RepoStargazersDeep($owner: String!, $name: String!, $first: Int!, $after: String, $repoLimit: Int!) {
     ...RateLimitFields
     repository(owner: $owner, name: $name) {
       stargazers(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
@@ -73,7 +74,7 @@ const STARGAZERS_QUERY_DEEP = /* GraphQL */ `
               privacy: PUBLIC
               isFork: false
               ownerAffiliations: [OWNER, COLLABORATOR]
-              first: 10
+              first: $repoLimit
               orderBy: { field: STARGAZERS, direction: DESC }
             ) {
               totalCount
@@ -119,7 +120,7 @@ async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<
       {
         operationName,
         query,
-        variables: { owner, name, first: limit, after: offset },
+        variables: { owner, name, first: limit, after: offset, repoLimit: REPO_LIMIT },
       },
       { headers, timeout: 15000 },
     );

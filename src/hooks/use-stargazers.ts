@@ -14,7 +14,7 @@ import { computeInfluenceScore } from "@/utils/influence";
 
 const ITEMS_PER_PAGE_NORMAL = 100;
 const ITEMS_PER_PAGE_DEEP = 50;
-const AUTO_FETCH_DELAY = 150;
+const AUTO_FETCH_DELAY = 50;
 
 export type UseStargazersOptions = {
   repo: string;
