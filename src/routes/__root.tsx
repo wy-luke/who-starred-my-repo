@@ -47,12 +47,12 @@ export const Route = createRootRouteWithContext<MyRouterContext>()({
   }),
 
   shellComponent: RootDocument,
-
   notFoundComponent: NotFound,
 });
 
 function RootDocument({ children }: { children: ReactNode }) {
   useEffect(() => {
+    if (import.meta.env.PROD) return;
     reportWebVitals(console.log);
   }, []);
 
