@@ -1,5 +1,6 @@
 import StargazerCard from "@/components/stargazer-card";
 import { Button } from "@/components/ui/button";
+import { useTranslation } from "@/i18n";
 import type { StargazerWithInfluence } from "@/types";
 
 export type StargazersGridProps = {
@@ -13,6 +14,7 @@ export type StargazersGridProps = {
 export function StargazersGrid({ stargazers, visibleCount, onLoadMore, isBusy, hasResults }: StargazersGridProps) {
   const visibleStargazers = stargazers.slice(0, Math.min(visibleCount, stargazers.length));
   const hasMore = stargazers.length > visibleCount;
+  const t = useTranslation();
 
   return (
     <>
@@ -37,7 +39,7 @@ export function StargazersGrid({ stargazers, visibleCount, onLoadMore, isBusy, h
             disabled={isBusy && !hasResults}
             className="h-12 px-8 rounded-full border-slate-200 text-slate-600 hover:text-slate-900 hover:border-slate-300 shadow-sm text-base font-semibold transition-all hover:shadow-md hover:-translate-y-1 bg-white"
           >
-            Load more stargazers
+            {t("loadMoreStargazers")}
           </Button>
         </div>
       ) : null}

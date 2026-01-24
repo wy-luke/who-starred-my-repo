@@ -5,6 +5,7 @@ import { Input } from "@/components/ui/input";
 import { Spinner } from "@/components/ui/spinner";
 import { Switch } from "@/components/ui/switch";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTranslation } from "@/i18n";
 import { repoSchema } from "@/schemas";
 
 export type SearchFormProps = {
@@ -33,6 +34,7 @@ export function SearchForm({
   const normalizedInput = useMemo(() => input.trim(), [input]);
   const parsedRepo = useMemo(() => repoSchema.safeParse(normalizedInput), [normalizedInput]);
   const showValidationError = normalizedInput.length > 0 && !parsedRepo.success;
+  const t = useTranslation();
 
   const handleKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
@@ -79,7 +81,7 @@ export function SearchForm({
             className="h-10 px-5 rounded-xl font-bold shadow-sm transition-all bg-slate-900 hover:bg-slate-800 text-white"
           >
             {isBusy && !hasResults ? <Spinner className="mr-2" /> : null}
-            Analyze
+            {t("analyze")}
           </Button>
         </div>
       </div>
@@ -96,11 +98,11 @@ export function SearchForm({
                 <span
                   className={`text-sm font-medium transition-colors ${deepMode ? "text-slate-700" : "text-slate-500 group-hover:text-slate-600"}`}
                 >
-                  Deep Analysis
+                  {t("deepAnalysis")}
                 </span>
                 {deepMode && (
                   <span className="text-[10px] font-semibold uppercase tracking-wide px-1.5 py-0.5 rounded-md bg-indigo-100 text-indigo-600">
-                    ON
+                    {t("on")}
                   </span>
                 )}
               </div>
@@ -108,11 +110,11 @@ export function SearchForm({
           </TooltipTrigger>
           <TooltipContent side="bottom" className="p-3 max-w-64">
             <div className="space-y-1.5">
-              <p className="font-semibold text-xs text-white">{deepMode ? "Deep Analysis Mode" : "Normal Mode"}</p>
+              <p className="font-semibold text-xs text-white">
+                {deepMode ? t("deepModeTooltipTitle") : t("normalModeTooltipTitle")}
+              </p>
               <p className="text-[11px] text-slate-400">
-                {deepMode
-                  ? "Fetches star counts for each user's repositories. More accurate data, but slower due to higher query volume."
-                  : "Fetches follower and repository counts only (no star counts). Fast and lightweight."}
+                {deepMode ? t("deepModeTooltipDesc") : t("normalModeTooltipDesc")}
               </p>
             </div>
           </TooltipContent>
@@ -122,7 +124,7 @@ export function SearchForm({
 
       {showValidationError ? (
         <div className="mt-4 text-sm font-medium text-red-500 animate-in fade-in slide-in-from-top-1">
-          Please enter a valid repo format (owner/name)
+          {t("validationError")}
         </div>
       ) : null}
     </>

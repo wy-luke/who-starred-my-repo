@@ -4,6 +4,7 @@ import { PersistQueryClientProvider } from "@tanstack/react-query-persist-client
 import { createRouter } from "@tanstack/react-router";
 import { setupRouterSsrQueryIntegration } from "@tanstack/react-router-ssr-query";
 import { useEffect, useState } from "react";
+import { LanguageProvider } from "@/i18n";
 
 // Import the generated route tree
 import { routeTree } from "./routeTree.gen";
@@ -46,7 +47,11 @@ export const getRouter = () => {
     context: { queryClient },
     defaultPreload: "intent",
     Wrap: (props: { children: React.ReactNode }) => {
-      return <QueryProvider queryClient={queryClient}>{props.children}</QueryProvider>;
+      return (
+        <LanguageProvider>
+          <QueryProvider queryClient={queryClient}>{props.children}</QueryProvider>
+        </LanguageProvider>
+      );
     },
   });
 

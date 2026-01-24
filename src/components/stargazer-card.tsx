@@ -4,6 +4,7 @@ import type { ReactNode } from "react";
 import { Avatar, AvatarFallback, AvatarImage } from "@/components/ui/avatar";
 import { Card } from "@/components/ui/card";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
+import { useTranslation } from "@/i18n";
 import type { Stargazer, StargazerWithInfluence } from "@/types";
 import { fmtNum } from "@/utils/helper";
 
@@ -46,6 +47,7 @@ function Metric({
 export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInfluence }) {
   const displayName = s.name || s.login;
   const influence = "influence" in s ? s.influence : undefined;
+  const t = useTranslation();
 
   return (
     <article className="h-full">
@@ -86,21 +88,21 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
                 <Metric
                   icon={<Users />}
                   value={fmtNum(s.followersCount)}
-                  label="Followers"
-                  fullLabel={`${s.followersCount} Followers`}
+                  label={t("followers")}
+                  fullLabel={`${s.followersCount} ${t("followers")}`}
                 />
                 <Metric
                   icon={<BookMarked />}
                   value={fmtNum(s.publicReposCount)}
-                  label="Repos"
-                  fullLabel={`${s.publicReposCount} Repositories`}
+                  label={t("repos")}
+                  fullLabel={`${s.publicReposCount} ${t("repos")}`}
                 />
                 {s.starsCount !== undefined && (
                   <Metric
                     icon={<Star />}
                     value={fmtNum(s.starsCount)}
-                    label="Stars"
-                    fullLabel={`${s.starsCount} Stars`}
+                    label={t("stars")}
+                    fullLabel={`${s.starsCount} ${t("stars")}`}
                   />
                 )}
               </dl>
@@ -111,7 +113,9 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
             <div className="flex items-center justify-between">
               <div className="flex items-center gap-2 text-xs font-medium text-slate-400 group-hover/card:text-slate-500 whitespace-nowrap">
                 <CalendarDays className="size-3.5" aria-hidden="true" />
-                <span>Starred on {dayjs(s.starredAt).format("MMM D, YYYY")}</span>
+                <span>
+                  {t("starredOn")} {dayjs(s.starredAt).format("MMM D, YYYY")}
+                </span>
               </div>
 
               {influence !== undefined && (
@@ -123,7 +127,7 @@ export default function StargazerCard({ s }: { s: Stargazer | StargazerWithInflu
                     </div>
                   </TooltipTrigger>
                   <TooltipContent>
-                    <p>Influence Score</p>
+                    <p>{t("influenceScore")}</p>
                   </TooltipContent>
                 </Tooltip>
               )}

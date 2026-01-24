@@ -2,6 +2,7 @@ import { ExternalLink, Key, X } from "lucide-react";
 import { useEffect, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
+import { useTranslation } from "@/i18n";
 
 const STORAGE_KEY = "github-user-token";
 const GITHUB_TOKEN_URL = "https://github.com/settings/tokens/new?scopes=public_repo&description=WhoStarredMyRepo";
@@ -15,6 +16,7 @@ export type ApiKeyInputProps = {
 export function ApiKeyInput({ value, onChange, showRateLimitWarning = false }: ApiKeyInputProps) {
   const [isExpanded, setIsExpanded] = useState(false);
   const [inputValue, setInputValue] = useState(value);
+  const t = useTranslation();
 
   useEffect(() => {
     setInputValue(value);
@@ -57,15 +59,15 @@ export function ApiKeyInput({ value, onChange, showRateLimitWarning = false }: A
         className="flex items-center gap-2 text-sm text-slate-500 hover:text-slate-700 transition-colors"
       >
         <Key className="size-3.5" />
-        <span>{isExpanded ? "Hide" : "Use your own GitHub token"}</span>
+        <span>{isExpanded ? t("hide") : t("useOwnToken")}</span>
       </button>
 
       {(showRateLimitWarning || isExpanded) && (
         <div className="w-full mt-4">
           {showRateLimitWarning && !value && (
             <div className="max-w-lg mx-auto mb-3 p-3 rounded-xl border border-amber-200 bg-amber-50 text-amber-700 text-sm animate-in fade-in">
-              <p className="font-medium">⚠️ API rate limit reached</p>
-              <p className="text-xs mt-1 opacity-80">Please use your own GitHub token to continue.</p>
+              <p className="font-medium">{t("rateLimitTitle")}</p>
+              <p className="text-xs mt-1 opacity-80">{t("rateLimitDesc")}</p>
             </div>
           )}
 
@@ -100,16 +102,14 @@ export function ApiKeyInput({ value, onChange, showRateLimitWarning = false }: A
               </div>
 
               <div className="mt-3 space-y-2 text-xs text-slate-500">
-                <p>
-                  🔒 Your token is stored locally and only used for API requests. It is never uploaded to our servers.
-                </p>
+                <p>{t("tokenSecurityNote")}</p>
                 <a
                   href={GITHUB_TOKEN_URL}
                   target="_blank"
                   rel="noreferrer"
                   className="inline-flex items-center gap-1 text-indigo-600 hover:text-indigo-700 hover:underline"
                 >
-                  <span>Create a GitHub token</span>
+                  <span>{t("createToken")}</span>
                   <ExternalLink className="size-3" />
                 </a>
               </div>
@@ -117,7 +117,7 @@ export function ApiKeyInput({ value, onChange, showRateLimitWarning = false }: A
               {value && (
                 <div className="mt-3 flex items-center gap-1.5 text-xs text-emerald-600">
                   <span className="size-1.5 rounded-full bg-emerald-500" />
-                  <span>Token saved</span>
+                  <span>{t("tokenSaved")}</span>
                 </div>
               )}
             </div>

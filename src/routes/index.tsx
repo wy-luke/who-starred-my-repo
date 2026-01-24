@@ -4,11 +4,13 @@ import { startTransition, useEffect, useMemo, useState } from "react";
 import { z } from "zod";
 import { ApiKeyInput, useUserToken } from "@/components/api-key-input";
 import { Github } from "@/components/icons/github";
+import { LanguageSwitch } from "@/components/language-switch";
 import { SearchForm } from "@/components/search-form";
 import { SortControls } from "@/components/sort-controls";
 import { StargazersGrid } from "@/components/stargazers-grid";
 import { Spinner } from "@/components/ui/spinner";
 import { useStargazers } from "@/hooks/use-stargazers";
+import { useTranslation } from "@/i18n";
 import { repoSchema, sortDirSchema, sortKeySchema } from "@/schemas";
 import type { SortKey, SortOrder } from "@/types";
 
@@ -48,6 +50,7 @@ function App() {
 
   const [input, setInput] = useState(repo);
   const [userToken, setUserToken] = useUserToken();
+  const t = useTranslation();
 
   useEffect(() => {
     setInput(repo);
@@ -139,7 +142,7 @@ function App() {
         className={`relative transition-all duration-700 ease-in-out ${!hasRepo && !hasResults ? "min-h-screen flex flex-col justify-center pb-40" : "pt-12 pb-8"}`}
       >
         <div className="max-w-2xl mx-auto px-4 text-center">
-          <div className="flex justify-center mb-6">
+          <div className="flex justify-center mb-6 gap-3">
             <a
               href="https://github.com/wy-luke/who-starred-my-repo"
               target="_blank"
@@ -147,17 +150,18 @@ function App() {
               className="group flex items-center gap-2 rounded-full border border-slate-200 bg-white/80 px-4 py-1.5 text-sm font-medium text-slate-600 shadow-sm transition-all hover:bg-white hover:text-slate-900 hover:shadow-md hover:border-slate-300"
             >
               <Github className="size-4 text-slate-500 group-hover:text-slate-900 transition-colors" />
-              <span>Star on GitHub</span>
+              <span>{t("starOnGithub")}</span>
             </a>
+            <LanguageSwitch />
           </div>
           <h1
             onClick={handleGoHome}
             className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 mb-6 drop-shadow-sm cursor-pointer hover:text-slate-700 transition-colors"
           >
-            Who Starred My Repo?
+            {t("title")}
           </h1>
           <p className="text-lg md:text-xl text-slate-500 mb-10 max-w-lg mx-auto leading-relaxed font-light">
-            Reveal the hidden influencers among your stargazers
+            {t("subtitle")}
           </p>
 
           <SearchForm
@@ -185,15 +189,15 @@ function App() {
 
           {isError ? (
             <div className="mt-8 p-4 rounded-xl border border-red-100 bg-red-50 text-red-600 text-sm max-w-md mx-auto animate-in zoom-in-95 shadow-sm">
-              <p className="font-bold mb-1">Analysis Failed</p>
-              <p className="opacity-90">{error?.message || "Something went wrong. Please check the repo name."}</p>
+              <p className="font-bold mb-1">{t("analysisFailed")}</p>
+              <p className="opacity-90">{error?.message || t("defaultError")}</p>
             </div>
           ) : null}
 
           {showEmptyState ? (
             <div className="mt-12 p-8 rounded-2xl border border-slate-200 bg-white shadow-sm max-w-md mx-auto text-center">
-              <p className="text-slate-700 font-semibold text-lg">No stargazers found</p>
-              <p className="text-slate-500 mt-2">The repository might be empty, private, or hidden.</p>
+              <p className="text-slate-700 font-semibold text-lg">{t("noStargazersFound")}</p>
+              <p className="text-slate-500 mt-2">{t("noStargazersDesc")}</p>
             </div>
           ) : null}
         </div>
@@ -203,7 +207,7 @@ function App() {
         <section className="max-w-360 mx-auto px-4 sm:px-6 pb-20">
           <div className="mt-12 rounded-2xl border border-slate-200 bg-white/70 backdrop-blur-sm shadow-sm p-10 flex flex-col items-center gap-4 text-slate-500">
             <Spinner className="size-10 text-slate-400" />
-            <div className="text-sm font-semibold tracking-wide uppercase">Fetching stargazers...</div>
+            <div className="text-sm font-semibold tracking-wide uppercase">{t("fetchingStargazers")}</div>
           </div>
         </section>
       ) : null}

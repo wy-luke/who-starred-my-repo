@@ -2,9 +2,11 @@ import { AlertTriangle, RefreshCw, RotateCcw } from "lucide-react";
 import { type FallbackProps, getErrorMessage } from "react-error-boundary";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
+import { useTranslation } from "@/i18n";
 
 export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
-  const errorMessage = getErrorMessage(error) || "An unexpected error occurred. Please try again.";
+  const t = useTranslation();
+  const errorMessage = getErrorMessage(error) || t("errorDefault");
 
   return (
     <div className="min-h-screen bg-gradient-to-br from-slate-50 via-white to-red-50 font-sans text-slate-900 flex items-center justify-center px-4">
@@ -13,7 +15,7 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
           <div className="mx-auto mb-6 flex h-16 w-16 items-center justify-center rounded-full bg-gradient-to-br from-red-100 to-red-50 ring-8 ring-red-50">
             <AlertTriangle className="h-8 w-8 text-red-500" />
           </div>
-          <h2 className="text-2xl font-bold tracking-tight text-slate-800">Something Went Wrong</h2>
+          <h2 className="text-2xl font-bold tracking-tight text-slate-800">{t("somethingWentWrong")}</h2>
           <p className="mt-3 text-slate-500 leading-relaxed">{errorMessage}</p>
           <div className="mt-8 flex gap-3 justify-center">
             <Button
@@ -21,7 +23,7 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
               className="bg-slate-900 hover:bg-slate-800 shadow-lg shadow-slate-900/20 transition-all hover:shadow-xl hover:shadow-slate-900/25 hover:-translate-y-0.5"
             >
               <RotateCcw className="mr-2 h-4 w-4" />
-              Try Again
+              {t("tryAgain")}
             </Button>
             <Button
               variant="outline"
@@ -29,7 +31,7 @@ export function ErrorFallback({ error, resetErrorBoundary }: FallbackProps) {
               className="border-slate-200 hover:bg-slate-50 transition-all hover:-translate-y-0.5"
             >
               <RefreshCw className="mr-2 h-4 w-4" />
-              Refresh Page
+              {t("refreshPage")}
             </Button>
           </div>
         </CardContent>
