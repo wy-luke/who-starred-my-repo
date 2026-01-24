@@ -15,6 +15,7 @@ import { computeInfluenceScore } from "@/utils/influence";
 const ITEMS_PER_PAGE_NORMAL = 100;
 const ITEMS_PER_PAGE_DEEP = 50;
 const AUTO_FETCH_DELAY = 50;
+const RETRY_COUNT = 2;
 
 export type UseStargazersOptions = {
   repo: string;
@@ -52,6 +53,7 @@ export function useStargazers({
     data,
     error,
     isError,
+    failureCount,
     isFetching,
     isFetchingNextPage,
     hasNextPage,
@@ -74,7 +76,7 @@ export function useStargazers({
     gcTime: 1000 * 60 * 60 * 1, // 1 hour
     refetchOnWindowFocus: false,
     refetchOnMount: false, // Ensure we don't refetch on mount if we have data
-    retry: 1,
+    retry: RETRY_COUNT,
     enabled: !!repo,
   });
 
@@ -132,11 +134,14 @@ export function useStargazers({
     };
   }, [data?.pages, isCacheHit]);
 
+  // Only show error after all retries are exhausted (retry: 1 means failureCount > 1)
+  const isFullyFailed = isError && failureCount > RETRY_COUNT;
+
   return {
     stargazers,
     sortedStargazers,
-    error: error ?? null,
-    isError,
+    error: isFullyFailed ? (error ?? null) : null,
+    isError: isFullyFailed,
     isBusy,
     isLoadingMore,
     hasNextPage: hasNextPage ?? false,
