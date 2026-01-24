@@ -42,9 +42,10 @@ export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargaze
       queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: pageSize, offset: pageParam, deepMode } }),
       initialPageParam: null,
       getNextPageParam: (lastPage) => lastPage.nextPageParam,
-      staleTime: 5 * 60 * 1000,
-      gcTime: 30 * 60 * 1000,
+      staleTime: Infinity, // Avoid refetching existing data
+      gcTime: 1000 * 60 * 60 * 1, // 1 hour
       refetchOnWindowFocus: false,
+      refetchOnMount: false, // Ensure we don't refetch on mount if we have data
       retry: 1,
       enabled: !!repo,
     });
