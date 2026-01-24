@@ -178,9 +178,10 @@ function App() {
                 });
               });
             }}
+            extraControls={
+              <ApiKeyInput value={userToken} onChange={setUserToken} showRateLimitWarning={isRateLimitError} />
+            }
           />
-
-          <ApiKeyInput value={userToken} onChange={setUserToken} showRateLimitWarning={isRateLimitError} />
 
           {isError ? (
             <div className="mt-8 p-4 rounded-xl border border-red-100 bg-red-50 text-red-600 text-sm max-w-md mx-auto animate-in zoom-in-95 shadow-sm">

@@ -16,6 +16,7 @@ export type SearchFormProps = {
   hasResults: boolean;
   deepMode: boolean;
   onDeepModeChange: (value: boolean) => void;
+  extraControls?: React.ReactNode;
 };
 
 export function SearchForm({
@@ -27,6 +28,7 @@ export function SearchForm({
   hasResults,
   deepMode,
   onDeepModeChange,
+  extraControls,
 }: SearchFormProps) {
   const normalizedInput = useMemo(() => input.trim(), [input]);
   const parsedRepo = useMemo(() => repoSchema.safeParse(normalizedInput), [normalizedInput]);
@@ -82,7 +84,7 @@ export function SearchForm({
         </div>
       </div>
 
-      <div className="mt-5 max-w-lg mx-auto">
+      <div className="mt-5 max-w-lg mx-auto flex flex-wrap items-center justify-between">
         <Tooltip>
           <TooltipTrigger asChild>
             <label className="inline-flex items-center gap-3 cursor-pointer select-none group">
@@ -115,6 +117,7 @@ export function SearchForm({
             </div>
           </TooltipContent>
         </Tooltip>
+        {extraControls}
       </div>
 
       {showValidationError ? (
