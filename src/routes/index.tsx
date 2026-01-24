@@ -1,3 +1,4 @@
+import { useQueryClient } from "@tanstack/react-query";
 import { createFileRoute } from "@tanstack/react-router";
 import { startTransition, useEffect, useState } from "react";
 import { z } from "zod";
@@ -42,11 +43,18 @@ export const Route = createFileRoute("/")({
 function App() {
   const { repo = "", sort = "influence", dir = "desc", deep = false } = Route.useSearch();
   const navigate = Route.useNavigate();
+  const queryClient = useQueryClient();
 
   const [input, setInput] = useState(repo);
   useEffect(() => {
     setInput(repo);
   }, [repo]);
+
+  const handleGoHome = () => {
+    queryClient.cancelQueries({ queryKey: ["stargazers"] });
+    setInput("");
+    navigate({ search: {} });
+  };
 
   const { stargazers, sortedStargazers, error, isError, isBusy, isLoadingMore, hasNextPage } = useStargazers({
     repo,
@@ -123,7 +131,10 @@ function App() {
               <span>Star on GitHub</span>
             </a>
           </div>
-          <h1 className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 mb-6 drop-shadow-sm">
+          <h1
+            onClick={handleGoHome}
+            className="text-4xl md:text-6xl font-extrabold tracking-tight text-slate-900 mb-6 drop-shadow-sm cursor-pointer hover:text-slate-700 transition-colors"
+          >
             Who Starred My Repo?
           </h1>
           <p className="text-lg md:text-xl text-slate-500 mb-10 max-w-lg mx-auto leading-relaxed font-light">
