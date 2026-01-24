@@ -1,4 +1,4 @@
-import { type DefaultError, type InfiniteData, useInfiniteQuery } from "@tanstack/react-query";
+import { type DefaultError, type InfiniteData, useInfiniteQuery, useIsRestoring } from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { fetchRepoStargazers } from "@/api/graphql";
 import type { SortKey, SortOrder, Stargazer, StargazerWithInfluence } from "@/types";
@@ -71,7 +71,8 @@ export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargaze
     };
   }, [hasNextPage, isFetchingNextPage, fetchNextPage, repo]);
 
-  const isBusy = fetchStatus === "fetching" || isFetching;
+  const isRestoring = useIsRestoring();
+  const isBusy = isRestoring || fetchStatus === "fetching" || isFetching;
   const isLoadingMore = isFetchingNextPage;
 
   const sortedStargazers = useMemo(() => {
