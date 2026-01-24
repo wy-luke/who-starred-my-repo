@@ -4,9 +4,16 @@
 
 import type { Stargazer } from "@/types";
 
+export type RateLimitInfo = {
+  cost: number;
+  remaining: number;
+  resetAt: string;
+};
+
 export type FetchRepoStargazersResponse = {
   data: Stargazer[];
   nextPageParam: string | null;
+  rateLimit?: RateLimitInfo;
 };
 
 export type GraphQLResponse<T> = {
@@ -15,6 +22,7 @@ export type GraphQLResponse<T> = {
 };
 
 export type RepoStargazersDataNormal<T = undefined> = {
+  rateLimit?: RateLimitInfo;
   repository: {
     stargazers: {
       pageInfo: { endCursor: string | null; hasNextPage: boolean };

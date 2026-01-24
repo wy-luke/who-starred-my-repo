@@ -3,9 +3,19 @@ import axios from "axios";
 import { env } from "@/env";
 import { type FetchRepoStargazersParams, fetchRepoStargazersParamsSchema } from "@/schemas";
 import type { Stargazer } from "@/types";
-import type { FetchRepoStargazersResponse, GraphQLResponse, RepoStargazersData } from "@/types/graphql";
+import type { FetchRepoStargazersResponse, GraphQLResponse, RateLimitInfo, RepoStargazersData } from "@/types/graphql";
 
 const GITHUB_GRAPHQL_URL = "https://api.github.com/graphql";
+
+const RATE_LIMIT_FRAGMENT = /* GraphQL */ `
+  fragment RateLimitFields on Query {
+    rateLimit {
+      cost
+      remaining
+      resetAt
+    }
+  }
+`;
 
 const STARGAZER_FRAGMENTS = /* GraphQL */ `
   fragment PageInfoFields on PageInfo {
@@ -25,8 +35,10 @@ const STARGAZER_FRAGMENTS = /* GraphQL */ `
 
 /** Normal mode: fast query, no repository nodes */
 const STARGAZERS_QUERY_NORMAL = /* GraphQL */ `
+  ${RATE_LIMIT_FRAGMENT}
   ${STARGAZER_FRAGMENTS}
   query RepoStargazersNormal($owner: String!, $name: String!, $first: Int!, $after: String) {
+    ...RateLimitFields
     repository(owner: $owner, name: $name) {
       stargazers(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
         pageInfo { ...PageInfoFields }
@@ -46,8 +58,10 @@ const STARGAZERS_QUERY_NORMAL = /* GraphQL */ `
 
 /** Deep mode: full query with repository star counts */
 const STARGAZERS_QUERY_DEEP = /* GraphQL */ `
+  ${RATE_LIMIT_FRAGMENT}
   ${STARGAZER_FRAGMENTS}
   query RepoStargazersDeep($owner: String!, $name: String!, $first: Int!, $after: String) {
+    ...RateLimitFields
     repository(owner: $owner, name: $name) {
       stargazers(first: $first, after: $after, orderBy: { field: STARRED_AT, direction: DESC }) {
         pageInfo { ...PageInfoFields }
@@ -125,7 +139,22 @@ async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<
   }
 
   const resData = payload.data;
-  if (!resData || !resData.repository) return { data: [], nextPageParam: null };
+
+  // Extract rate limit info
+  const rateLimitData = resData?.rateLimit as RateLimitInfo | undefined;
+  const rateLimit: RateLimitInfo | undefined = rateLimitData
+    ? { cost: rateLimitData.cost, remaining: rateLimitData.remaining, resetAt: rateLimitData.resetAt }
+    : undefined;
+
+  // Check for rate limit exhaustion
+  if (rateLimit && rateLimit.remaining < rateLimit.cost) {
+    const resetTime = new Date(rateLimit.resetAt).toLocaleTimeString();
+    throw new Error(
+      `GitHub API rate limit exhausted. Remaining: ${rateLimit.remaining}, Cost: ${rateLimit.cost}. Resets at ${resetTime}.`,
+    );
+  }
+
+  if (!resData || !resData.repository) return { data: [], nextPageParam: null, rateLimit };
 
   const edges = resData.repository.stargazers.edges;
 
@@ -162,7 +191,7 @@ async function _fetchRepoStargazers(params: FetchRepoStargazersParams): Promise<
 
   const pageInfo = resData.repository.stargazers.pageInfo;
   const next = pageInfo.hasNextPage ? pageInfo.endCursor : null;
-  return { data: transformed, nextPageParam: next };
+  return { data: transformed, nextPageParam: next, rateLimit };
 }
 
 /**

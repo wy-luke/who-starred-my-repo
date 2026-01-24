@@ -1,13 +1,19 @@
-import { type DefaultError, type InfiniteData, useInfiniteQuery, useIsRestoring } from "@tanstack/react-query";
+import {
+  type DefaultError,
+  type InfiniteData,
+  useInfiniteQuery,
+  useIsRestoring,
+  useQueryClient,
+} from "@tanstack/react-query";
 import { useEffect, useMemo, useRef } from "react";
 import { fetchRepoStargazers } from "@/api/graphql";
 import type { SortKey, SortOrder, Stargazer, StargazerWithInfluence } from "@/types";
-import type { FetchRepoStargazersResponse } from "@/types/graphql";
+import type { FetchRepoStargazersResponse, RateLimitInfo } from "@/types/graphql";
 import { compareStargazer } from "@/utils/helper";
 import { computeInfluenceScore } from "@/utils/influence";
 
-const ITEMS_PER_PAGE_NORMAL = 50;
-const ITEMS_PER_PAGE_DEEP = 100;
+const ITEMS_PER_PAGE_NORMAL = 100;
+const ITEMS_PER_PAGE_DEEP = 50;
 const AUTO_FETCH_DELAY = 150;
 
 export type UseStargazersOptions = {
@@ -26,29 +32,47 @@ export type UseStargazersReturn = {
   isBusy: boolean;
   isLoadingMore: boolean;
   hasNextPage: boolean;
+  rateLimit: RateLimitInfo | null;
+  refetch: () => void;
+  isCacheHit: boolean;
 };
 
 export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargazersOptions): UseStargazersReturn {
+  const queryClient = useQueryClient();
   const pageSize = deepMode ? ITEMS_PER_PAGE_DEEP : ITEMS_PER_PAGE_NORMAL;
-  const { data, error, isError, isFetching, isFetchingNextPage, hasNextPage, fetchNextPage, fetchStatus } =
-    useInfiniteQuery<
-      FetchRepoStargazersResponse,
-      DefaultError,
-      InfiniteData<FetchRepoStargazersResponse>,
-      readonly [string, string, boolean],
-      string | null
-    >({
-      queryKey: ["stargazers", repo, deepMode],
-      queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: pageSize, offset: pageParam, deepMode } }),
-      initialPageParam: null,
-      getNextPageParam: (lastPage) => lastPage.nextPageParam,
-      staleTime: Infinity, // Avoid refetching existing data
-      gcTime: 1000 * 60 * 60 * 1, // 1 hour
-      refetchOnWindowFocus: false,
-      refetchOnMount: false, // Ensure we don't refetch on mount if we have data
-      retry: 1,
-      enabled: !!repo,
-    });
+  const {
+    data,
+    error,
+    isError,
+    isFetching,
+    isFetchingNextPage,
+    hasNextPage,
+    fetchNextPage,
+    fetchStatus,
+    dataUpdatedAt,
+  } = useInfiniteQuery<
+    FetchRepoStargazersResponse,
+    DefaultError,
+    InfiniteData<FetchRepoStargazersResponse>,
+    readonly [string, string, boolean],
+    string | null
+  >({
+    queryKey: ["stargazers", repo, deepMode],
+    queryFn: ({ pageParam }) => fetchRepoStargazers({ data: { repo, limit: pageSize, offset: pageParam, deepMode } }),
+    initialPageParam: null,
+    getNextPageParam: (lastPage) => lastPage.nextPageParam,
+    staleTime: Infinity, // Avoid refetching existing data
+    gcTime: 1000 * 60 * 60 * 1, // 1 hour
+    refetchOnWindowFocus: false,
+    refetchOnMount: false, // Ensure we don't refetch on mount if we have data
+    retry: 1,
+    enabled: !!repo,
+  });
+
+  // Track mount time to detect cache hits
+  const mountTime = useRef(Date.now()).current;
+  // If dataUpdatedAt is less than mountTime, it means the data was already there (cached) before this component mounted
+  const isCacheHit = !!(data && !isFetching && dataUpdatedAt > 0 && dataUpdatedAt < mountTime);
 
   // Flatten pages into a single array and compute influence scores
   const stargazers = useMemo<StargazerWithInfluence[]>(() => {
@@ -82,6 +106,23 @@ export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargaze
     return list;
   }, [stargazers, sort, dir]);
 
+  const rateLimit = useMemo(() => {
+    if (!data?.pages?.length) return null;
+    const lastPage = data.pages[data.pages.length - 1];
+    const systemRateLimit = lastPage.rateLimit;
+
+    if (!systemRateLimit) return null;
+
+    // Accumulate cost from all pages
+    const totalCost = data.pages.reduce((acc, page) => acc + (page.rateLimit?.cost ?? 0), 0);
+
+    return {
+      ...systemRateLimit,
+      // If it's a cache hit, cost is effectively 0 for this session
+      cost: isCacheHit ? 0 : totalCost,
+    };
+  }, [data?.pages, isCacheHit]);
+
   return {
     stargazers,
     sortedStargazers,
@@ -90,5 +131,10 @@ export function useStargazers({ repo, sort, dir, deepMode = false }: UseStargaze
     isBusy,
     isLoadingMore,
     hasNextPage: hasNextPage ?? false,
+    rateLimit,
+    refetch: () => {
+      queryClient.resetQueries({ queryKey: ["stargazers", repo, deepMode] });
+    },
+    isCacheHit,
   };
 }

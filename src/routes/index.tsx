@@ -56,7 +56,18 @@ function App() {
     navigate({ search: {} });
   };
 
-  const { stargazers, sortedStargazers, error, isError, isBusy, isLoadingMore, hasNextPage } = useStargazers({
+  const {
+    stargazers,
+    sortedStargazers,
+    error,
+    isError,
+    isBusy,
+    isLoadingMore,
+    hasNextPage,
+    rateLimit,
+    refetch,
+    isCacheHit,
+  } = useStargazers({
     repo,
     sort,
     dir,
@@ -201,6 +212,9 @@ function App() {
             hasResults={hasResults}
             onSortKeyChange={handleSortKeyChange}
             onToggleSortDir={toggleSortDir}
+            rateLimit={rateLimit}
+            onRefresh={refetch}
+            isCacheHit={isCacheHit}
           />
 
           <StargazersGrid

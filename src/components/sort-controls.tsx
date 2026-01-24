@@ -1,10 +1,11 @@
-import { ArrowDownUp, Info, Telescope } from "lucide-react";
+import { ArrowDownUp, Info, RefreshCw, Telescope } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Select, SelectContent, SelectItem, SelectTrigger, SelectValue } from "@/components/ui/select";
 import { Spinner } from "@/components/ui/spinner";
 import { Tooltip, TooltipContent, TooltipTrigger } from "@/components/ui/tooltip";
 import { sortKeySchema } from "@/schemas";
 import type { SortKey, SortOrder } from "@/types";
+import type { RateLimitInfo } from "@/types/graphql";
 import { fmtNum } from "@/utils/helper";
 
 const SORT_LABELS: Record<SortKey, string> = {
@@ -26,8 +27,11 @@ export type SortControlsProps = {
   hasNextPage: boolean;
   isBusy: boolean;
   hasResults: boolean;
+  rateLimit: RateLimitInfo | null;
   onSortKeyChange: (key: SortKey) => void;
   onToggleSortDir: () => void;
+  onRefresh: () => void;
+  isCacheHit: boolean;
 };
 
 export function SortControls({
@@ -41,8 +45,11 @@ export function SortControls({
   hasNextPage,
   isBusy,
   hasResults,
+  rateLimit,
   onSortKeyChange,
   onToggleSortDir,
+  onRefresh,
+  isCacheHit,
 }: SortControlsProps) {
   return (
     <div className="sticky top-4 z-20 bg-white/80 backdrop-blur-xl border border-slate-200/60 shadow-sm rounded-2xl p-4 mb-8 flex flex-col sm:flex-row items-center justify-between gap-4 transition-all supports-[backdrop-filter]:bg-white/60">
@@ -74,6 +81,39 @@ export function SortControls({
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-xs">
               Fetches star counts for each user's repositories
+            </TooltipContent>
+          </Tooltip>
+        )}
+        {rateLimit && (
+          <Tooltip>
+            <TooltipTrigger asChild>
+              <div
+                className={`flex items-center gap-1.5 text-[11px] font-medium border-l border-slate-300 pl-3 cursor-help ${
+                  rateLimit.remaining < 100 ? "text-red-600" : "text-slate-500"
+                }`}
+              >
+                {isCacheHit && (
+                  <span className="inline-flex items-center gap-1 bg-green-100 text-green-700 px-1.5 py-0.5 rounded text-[10px] uppercase font-bold tracking-wider mr-1">
+                    Hit Cache
+                  </span>
+                )}
+                <span>
+                  Quota: <span className="font-bold">{rateLimit.remaining}</span>
+                </span>
+              </div>
+            </TooltipTrigger>
+            <TooltipContent side="bottom" className="text-xs p-3">
+              <div className="space-y-1">
+                <p className="font-semibold text-slate-900 border-b border-slate-200 pb-1 mb-1">
+                  GitHub API Rate Limit
+                </p>
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-slate-500">
+                  <span>Remaining:</span> <span className="font-medium text-slate-700">{rateLimit.remaining}</span>
+                  <span>Cost:</span> <span className="font-medium text-slate-700">{rateLimit.cost} points</span>
+                  <span>Resets at:</span>
+                  <span className="font-medium text-slate-700">{new Date(rateLimit.resetAt).toLocaleTimeString()}</span>
+                </div>
+              </div>
             </TooltipContent>
           </Tooltip>
         )}
@@ -128,6 +168,19 @@ export function SortControls({
         >
           <ArrowDownUp className={`size-4 transition-transform duration-300 ${dir === "asc" ? "rotate-180" : ""}`} />
         </Button>
+
+        {isCacheHit && (
+          <Button
+            type="button"
+            variant="ghost"
+            size="icon"
+            onClick={onRefresh}
+            className="size-10 rounded-xl text-slate-400 hover:text-slate-900 hover:bg-slate-100"
+            title="Force refresh data"
+          >
+            <RefreshCw className="size-4" />
+          </Button>
+        )}
       </div>
     </div>
   );
