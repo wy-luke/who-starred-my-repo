@@ -110,18 +110,18 @@ export function SortControls({
             </TooltipTrigger>
             <TooltipContent side="bottom" className="text-xs p-3">
               <div className="space-y-1">
-                <p className="font-semibold text-slate-900 border-b border-slate-200 pb-1 mb-1">
+                <p className="font-semibold text-white border-b border-slate-700 pb-1 mb-1">
                   {t("rateLimitTooltipTitle")}
                 </p>
-                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-slate-500">
+                <div className="grid grid-cols-[auto_1fr] gap-x-3 gap-y-0.5 text-slate-400">
                   <span>{t("remaining")}:</span>{" "}
-                  <span className="font-medium text-slate-700">{rateLimit.remaining}</span>
+                  <span className="font-medium text-slate-200">{rateLimit.remaining}</span>
                   <span>{t("cost")}:</span>{" "}
-                  <span className="font-medium text-slate-700">
+                  <span className="font-medium text-slate-200">
                     {rateLimit.cost} {t("points")}
                   </span>
                   <span>{t("resetsAt")}:</span>
-                  <span className="font-medium text-slate-700">{new Date(rateLimit.resetAt).toLocaleTimeString()}</span>
+                  <span className="font-medium text-slate-200">{new Date(rateLimit.resetAt).toLocaleTimeString()}</span>
                 </div>
               </div>
             </TooltipContent>

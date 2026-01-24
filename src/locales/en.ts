@@ -8,11 +8,10 @@ export default {
   analyze: "Analyze",
   deepAnalysis: "Deep Analysis",
   on: "ON",
-  deepModeTooltipTitle: "Deep Analysis Mode",
-  deepModeTooltipDesc:
-    "Fetches star counts for each user's repositories. More accurate data, but slower due to higher query volume.",
-  normalModeTooltipTitle: "Normal Mode",
-  normalModeTooltipDesc: "Fetches follower and repository counts only (no star counts). Fast and lightweight.",
+  deepModeTooltipTitle: "Current: Deep Analysis Mode",
+  deepModeTooltipDesc: "Fetch star counts for each user. More accurate, but slower.",
+  normalModeTooltipTitle: "Current: Normal Mode",
+  normalModeTooltipDesc: "Fetch follower and repository counts only (no star counts). Fast.",
   validationError: "Please enter a valid repo format (owner/name)",
 
   // API key input

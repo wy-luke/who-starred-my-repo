@@ -1,6 +1,6 @@
 export default {
   // Main page
-  title: "谁给我点了 Star？",
+  title: "Who Starred My Repo?",
   subtitle: "仓库 Star 用户分析，发现隐藏的大佬",
   starOnGithub: "Star on GitHub",
 
@@ -8,10 +8,10 @@ export default {
   analyze: "分析",
   deepAnalysis: "深度分析",
   on: "开启",
-  deepModeTooltipTitle: "深度分析模式",
-  deepModeTooltipDesc: "获取每个用户仓库的 Star 数量。数据更准确，但由于查询量较大，速度较慢。",
-  normalModeTooltipTitle: "普通模式",
-  normalModeTooltipDesc: "仅获取粉丝和仓库数量（不查询 Star 数量）。快速且轻量。",
+  deepModeTooltipTitle: "当前：深度分析模式",
+  deepModeTooltipDesc: "查询每个用户的 Star 数，评估更准确，但速度较慢。",
+  normalModeTooltipTitle: "当前：普通模式",
+  normalModeTooltipDesc: "仅查询粉丝和仓库数量（不查询 Star 数），速度快",
   validationError: "请输入正确的仓库格式 (owner/name)",
 
   // API key input
@@ -39,16 +39,16 @@ export default {
   // Sort labels
   sortInfluence: "影响力得分",
   sortStarredAt: "Star 时间",
-  sortFollowers: "粉丝数",
-  sortStars: "Star 数",
-  sortRepos: "仓库数",
+  sortFollowers: "Followers",
+  sortStars: "Stars",
+  sortRepos: "Repos",
 
   // Influence tooltip
   influenceScoreWeights: "影响力得分权重",
-  followers: "粉丝",
+  followers: "Followers",
   ownerStars: "个人项目 Star",
   collabStars: "协作项目 Star",
-  publicRepos: "公开仓库",
+  publicRepos: "仓库数量",
 
   // Rate limit tooltip
   rateLimitTooltipTitle: "GitHub API 速率限制",
@@ -58,9 +58,9 @@ export default {
   resetsAt: "重置时间",
 
   // Stargazer card
-  repos: "仓库",
-  stars: "Star",
-  starredOn: "Star 于",
+  repos: "Repos",
+  stars: "Stars",
+  starredOn: "Starred on",
   influenceScore: "影响力得分",
 
   // Stargazers grid

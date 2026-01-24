@@ -108,7 +108,7 @@ export function SearchForm({
               </div>
             </label>
           </TooltipTrigger>
-          <TooltipContent side="bottom" className="p-3 max-w-64">
+          <TooltipContent side="bottom" className="p-3 w-max">
             <div className="space-y-1.5">
               <p className="font-semibold text-xs text-white">
                 {deepMode ? t("deepModeTooltipTitle") : t("normalModeTooltipTitle")}
