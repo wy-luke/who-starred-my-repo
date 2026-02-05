@@ -14,7 +14,7 @@ import { computeInfluenceScore } from "@/utils/influence";
 
 const ITEMS_PER_PAGE_NORMAL = 100;
 const ITEMS_PER_PAGE_DEEP = 50;
-const AUTO_FETCH_DELAY = 50;
+const AUTO_FETCH_DELAY = 500;
 const RETRY_COUNT = 2;
 
 export type UseStargazersOptions = {
@@ -77,6 +77,16 @@ export function useStargazers({
     refetchOnWindowFocus: false,
     refetchOnMount: false, // Ensure we don't refetch on mount if we have data
     retry: RETRY_COUNT,
+    retryDelay: (attemptIndex, error) => {
+      // Check if error message contains wait time suggestion
+      const match = error.message.match(/wait (\d+(\.\d+)?)s/);
+      if (match) {
+        const seconds = parseFloat(match[1]);
+        return Math.ceil(seconds * 1000) + 1000; // Wait slightly longer than requested
+      }
+      // Default exponential backoff
+      return Math.min(1000 * 2 ** attemptIndex, 30000);
+    },
     enabled: !!repo,
   });
 
@@ -94,8 +104,10 @@ export function useStargazers({
 
   // Auto-fetch remaining pages in background
   const autoFetchRef = useRef<ReturnType<typeof setTimeout> | null>(null);
+  const isRateLimitError = (error?.message ?? "").toLowerCase().includes("rate limit");
+
   useEffect(() => {
-    if (hasNextPage && !isFetchingNextPage && repo) {
+    if (hasNextPage && !isFetchingNextPage && repo && !isRateLimitError) {
       autoFetchRef.current = setTimeout(() => {
         fetchNextPage();
       }, AUTO_FETCH_DELAY);
@@ -105,7 +117,7 @@ export function useStargazers({
         clearTimeout(autoFetchRef.current);
       }
     };
-  }, [hasNextPage, isFetchingNextPage, fetchNextPage, repo]);
+  }, [hasNextPage, isFetchingNextPage, fetchNextPage, repo, isRateLimitError]);
 
   const isRestoring = useIsRestoring();
   const isBusy = isRestoring || fetchStatus === "fetching" || isFetching;
