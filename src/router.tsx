@@ -51,7 +51,7 @@ export const getRouter = () => {
     },
   });
 
-  setupRouterSsrQueryIntegration({ router, queryClient: queryClient });
+  setupRouterSsrQueryIntegration({ router, queryClient });
 
   return router;
 };
